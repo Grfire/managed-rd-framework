@@ -20,6 +20,7 @@ import type {
   OrchestratorConfig,
   ProjectPhase
 } from "./types.js";
+import { validateDeliveryExports } from "./export-delivery.js";
 import { isActivePassingDecision } from "./rework.js";
 import { workTasksForPhase } from "./task-blueprint.js";
 
@@ -105,6 +106,19 @@ export function runStructuralGateReview(gate: GateRegistryEntry, state: ManagedS
       reviewRecordPath: gate.reviewRecordPath,
       conditions: missing.map((path) => `Produce content at ${path}`)
     };
+  }
+
+  if (gate.phase === "delivery") {
+    const exportCheck = validateDeliveryExports();
+    if (!exportCheck.ok) {
+      return {
+        gateId: gate.id,
+        verdict: "rejected",
+        rationale: `Delivery export validation failed: ${exportCheck.issues.join("; ")}`,
+        reviewRecordPath: gate.reviewRecordPath,
+        conditions: exportCheck.issues
+      };
+    }
   }
 
   return {

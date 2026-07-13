@@ -59,3 +59,12 @@ Dashboard rows G1–G8 follow `review-gates.md`. Runtime decisions resolve by `(
 | Delivery export decision | `docs/05-delivery/export-toolchain.md` | Pandoc primary path |
 
 Allowlist risky commands via `.managed-rd/shell-allowlist.txt` (one substring per line).
+
+## P3: Delivery export and dashboard watch
+
+| Feature | Module | CLI |
+|---|---|---|
+| Pandoc delivery export | `export-delivery.ts` | `npm run rd:export-delivery` |
+| Export manifest + SHA-256 | `export-delivery.ts` | `.managed-rd/delivery-export-manifest.json` |
+| G8 delivery export gate | `gates.ts` → `validateDeliveryExports()` | auto at delivery G8 |
+| Dashboard file watch | `dashboard.ts` | `npm run rd:dashboard -- --watch` |

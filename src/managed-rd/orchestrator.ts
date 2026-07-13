@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
+import { exportDelivery } from "./export-delivery.js";
 import { runIntake } from "./intake.js";
 import { spawnIterationRound } from "./iteration.js";
 import { approveGate, listBlockedGates } from "./gate-approval.js";
@@ -10,6 +11,7 @@ import { buildTaskPrompt } from "./prompts.js";
 import {
   findFrameworkRoot,
   getProjectRoot,
+  projectPath,
   resolveProjectRoot,
   setActiveProject,
   setProjectRoot
@@ -47,6 +49,7 @@ interface CliOptions {
     | "spawn-iteration"
     | "approve-gate"
     | "blocked-gates"
+    | "export-delivery"
     | "new"
     | "list"
     | "use"
@@ -68,6 +71,9 @@ interface CliOptions {
   phase?: string;
   verdict?: string;
   note?: string;
+  dryRun: boolean;
+  exportFormat?: string;
+  outDir?: string;
 }
 
 function parseArgs(argv: string[]): CliOptions {
@@ -84,6 +90,7 @@ function parseArgs(argv: string[]): CliOptions {
     "spawn-iteration",
     "approve-gate",
     "blocked-gates",
+    "export-delivery",
     "new",
     "list",
     "use"
@@ -91,7 +98,8 @@ function parseArgs(argv: string[]): CliOptions {
   const options: CliOptions = {
     command: known.includes(command as (typeof known)[number]) ? (command as CliOptions["command"]) : "help",
     execute: rest.includes("--execute"),
-    reset: rest.includes("--reset")
+    reset: rest.includes("--reset"),
+    dryRun: rest.includes("--dry-run")
   };
 
   for (let i = 0; i < rest.length; i += 1) {
@@ -110,6 +118,8 @@ function parseArgs(argv: string[]): CliOptions {
     if (rest[i] === "--phase" && rest[i + 1]) options.phase = rest[i + 1];
     if (rest[i] === "--verdict" && rest[i + 1]) options.verdict = rest[i + 1];
     if (rest[i] === "--note" && rest[i + 1]) options.note = rest[i + 1];
+    if (rest[i] === "--format" && rest[i + 1]) options.exportFormat = rest[i + 1];
+    if (rest[i] === "--out-dir" && rest[i + 1]) options.outDir = rest[i + 1];
   }
 
   return options;
@@ -147,6 +157,7 @@ Usage:
   npm run rd:spawn-iteration -- --project <slug> --iteration M2.5 [--include-design]
   npm run rd:approve-gate -- --gate G7 --phase testing --verdict approved --note "manual sign-off"
   npm run rd:blocked-gates
+  npm run rd:export-delivery [--project <slug>] [--format docx|pdf|all] [--out-dir path] [--dry-run]
   npm run rd:status [--project <slug>]
   npm run rd:dashboard [--project <slug>]
   npm run rd:verify-execute
@@ -162,6 +173,7 @@ Commands:
   spawn-iteration Spawn M2.x incremental task chain
   approve-gate    Record manual gate verdict (unblock needs_user)
   blocked-gates   List gates awaiting user decision
+  export-delivery Pandoc export of delivery filled markdown → docx/pdf + manifest
   status          Print project / pipeline / task summary
   add-task        Add a task from JSON
   verify-execute  Check CURSOR_API_KEY and SDK
@@ -496,6 +508,37 @@ async function main(): Promise<void> {
     });
     saveState(state, config);
     console.log(`Gate ${options.gate} (${options.phase}) → ${decision.decision}`);
+    return;
+  }
+
+  if (options.command === "export-delivery") {
+    const formatArg = options.exportFormat ?? "all";
+    let formats: Array<"docx" | "pdf">;
+    if (formatArg === "all") {
+      formats = ["docx", "pdf"];
+    } else if (formatArg === "docx" || formatArg === "pdf") {
+      formats = [formatArg];
+    } else {
+      throw new Error("--format must be docx, pdf, or all");
+    }
+
+    const result = exportDelivery({
+      formats: [...formats],
+      outDir: options.outDir,
+      dryRun: options.dryRun
+    });
+
+    console.log(`Export delivery ${options.dryRun ? "(dry-run)" : "complete"}.`);
+    console.log(`  exported: ${result.exported.length} file(s)`);
+    for (const file of result.exported) {
+      console.log(`    ${file.format} ← ${file.source} → ${file.path}`);
+    }
+    if (result.skipped.length > 0) {
+      console.log(`  skipped: ${result.skipped.join("; ")}`);
+    }
+    if (!options.dryRun && result.exported.length > 0) {
+      console.log(`  manifest: ${projectPath(".managed-rd/delivery-export-manifest.json")}`);
+    }
     return;
   }
 

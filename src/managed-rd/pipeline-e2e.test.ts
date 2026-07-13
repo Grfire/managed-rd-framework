@@ -1,8 +1,10 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, describe, it } from "node:test";
+import { saveExportManifest, type DeliveryExportManifest } from "./export-delivery.js";
 import { runPipeline } from "./pipeline.js";
 import { setProjectRoot } from "./paths.js";
 import { defaultConfig } from "./state.js";
@@ -94,6 +96,43 @@ function scaffoldPipelineOutputs(root: string, state: ManagedState): void {
   writeProductTestEvidence(root);
 }
 
+function scaffoldDeliveryExports(root: string): void {
+  const outDir = "docs/05-delivery/exports";
+  const docxRel = `${outDir}/delivery-checklist.docx`;
+  const pdfRel = `${outDir}/delivery-checklist.pdf`;
+  const docxAbs = join(root, docxRel);
+  const pdfAbs = join(root, pdfRel);
+  mkdirSync(join(docxAbs, ".."), { recursive: true });
+
+  const docxBody = Buffer.alloc(120, 0x41);
+  const pdfBody = Buffer.alloc(120, 0x42);
+  writeFileSync(docxAbs, docxBody);
+  writeFileSync(pdfAbs, pdfBody);
+
+  const manifest: DeliveryExportManifest = {
+    exportedAt: new Date().toISOString(),
+    outDir,
+    files: [
+      {
+        source: "docs/05-delivery/delivery-checklist-filled.md",
+        format: "docx",
+        path: docxRel,
+        sha256: createHash("sha256").update(docxBody).digest("hex"),
+        bytes: docxBody.length
+      },
+      {
+        source: "docs/05-delivery/delivery-checklist-filled.md",
+        format: "pdf",
+        path: pdfRel,
+        sha256: createHash("sha256").update(pdfBody).digest("hex"),
+        bytes: pdfBody.length
+      }
+    ]
+  };
+
+  saveExportManifest(manifest);
+}
+
 function buildE2EState(): { root: string; state: ManagedState } {
   const root = mkdtempSync(join(tmpdir(), "managed-rd-e2e-"));
   setProjectRoot(root);
@@ -123,6 +162,7 @@ function buildE2EState(): { root: string; state: ManagedState } {
   };
 
   scaffoldPipelineOutputs(root, state);
+  scaffoldDeliveryExports(root);
   return { root, state };
 }
 

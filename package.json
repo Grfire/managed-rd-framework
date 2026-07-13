@@ -21,6 +21,7 @@
     "rd:spawn-iteration": "npm run build --silent && node dist/managed-rd/orchestrator.js spawn-iteration",
     "rd:approve-gate": "npm run build --silent && node dist/managed-rd/orchestrator.js approve-gate",
     "rd:blocked-gates": "npm run build --silent && node dist/managed-rd/orchestrator.js blocked-gates",
+    "rd:export-delivery": "npm run build --silent && node dist/managed-rd/orchestrator.js export-delivery",
     "rd:new": "npm run build --silent && node dist/managed-rd/orchestrator.js new",
     "rd:list": "npm run build --silent && node dist/managed-rd/orchestrator.js list",
     "rd:use": "npm run build --silent && node dist/managed-rd/orchestrator.js use",

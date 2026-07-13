@@ -67,7 +67,7 @@ Brief
 
 ### 阶段 2：产品规划与原型
 
-| task_id | TASK-PRD-001, TASK-PROTO-001 |
+| task_id | TASK-PRD-001, TASK-ROADMAP-001, TASK-PROTO-001 |
 |---|---|
 | owner | product-planner, prototype-designer |
 | skill | product-planning, prototype-design |
@@ -78,35 +78,35 @@ Brief
 
 ### 阶段 3：架构设计
 
-| task_id | TASK-TECH-001, TASK-MW-001, TASK-ARCH-001 |
+| task_id | TASK-TECH-001 → TASK-MW-001 → TASK-INFRA-001 → TASK-ARCH-001 → TASK-PLAN-001 |
 |---|---|
 | owner | architect |
 | skill | tech-selection-review, middleware-infrastructure-review, architecture-design |
 | model_tier | S |
-| outputs | `tech-selection.md`, `middleware-selection.md`, `architecture-design.md`, `development-plan.md` |
+| outputs | `tech-selection.md`, `middleware-selection.md`, `infrastructure-topology.md`, `architecture-design.md`, `diagram-index.md`, `development-plan.md`, `gantt.md` |
 | react_artifact | `docs/03-architecture/arch-decision-record.md` |
 | gate | **G3**, **G4** |
 
 ### 阶段 4：详细设计
 
-| task_id | TASK-DD-001 |
+| task_id | TASK-DD-DB, TASK-DD-API, TASK-DD-FE, TASK-DD-BE, TASK-DD-TEST, TASK-DD-OPS |
 |---|---|
 | owner | frontend, backend, devops, testing (workshop) |
 | skill | detailed-design-workshop |
 | model_tier | M |
-| outputs | `detailed-design.md`, `api-design.md`, `database-design.md`, `frontend-plan.md`, `backend-plan.md`, `devops-plan.md`, `test-plan.md` |
+| outputs | `database-design.md`, `api-design.md`, `frontend-plan.md`, `backend-plan.md`, `devops-plan.md`, `release-plan.md`, `test-plan.md` |
 | react_artifact | `docs/04-engineering/design-consistency-check.md` |
 | gate | **G5** |
 
 ### 阶段 5：工程实现
 
-| task_id | TASK-ENG-* (按里程碑拆分) |
+| task_id | TASK-ENG-BE, TASK-ENG-FE |
 |---|---|
-| owner | frontend, backend, devops |
+| owner | frontend, backend |
 | skill | engineering-execution |
 | model_tier | M（核心模块 S） |
-| outputs | `src/**` |
-| react_artifact | `docs/04-engineering/{milestone}-verification-evidence.json` |
+| outputs | `src/backend/README.md`, `src/frontend/README.md` |
+| react_artifact | `docs/04-engineering/engineering-verification-evidence.json` |
 | verification_commands | lint, test, build |
 | gate | **G6** |
 
@@ -119,8 +119,8 @@ Brief
 | owner | testing |
 | skill | test-self-challenge |
 | model_tier | S |
-| outputs | `test-plan.md`, `bug-report.md`, `g7-integration-test.md` |
-| react_artifact | `docs/04-engineering/product-test-evidence.md` (**必填**) |
+| outputs | `test-report.md`, `bug-report.md` |
+| react_artifact | `docs/04-engineering/verification-evidence.json`, `docs/04-engineering/product-test-evidence.json` (**必填**) |
 | verification_commands | pytest, demo_e2e, browser PTC-* |
 | gate | **G7** |
 
@@ -133,7 +133,7 @@ Brief
 | owner | devops |
 | skill | release-packaging |
 | model_tier | M |
-| outputs | `docker-compose.yml`, `release-note.md`, `VERSION` |
+| outputs | `docker-compose.yml`, `release-note.md` |
 | react_artifact | `docs/04-engineering/release-verification-evidence.json` |
 | gate | **G8** (release 部分) |
 
@@ -144,9 +144,10 @@ Brief
 | owner | delivery |
 | skill | delivery-packaging |
 | model_tier | L |
-| outputs | `delivery-checklist.md`, 导出材料 |
+| outputs | `delivery-checklist-filled.md`, `docx-export-outline-filled.md`, `pdf-export-outline-filled.md`, `excel-export-outline-filled.md` |
 | react_artifact | `docs/05-delivery/delivery-traceability-check.md` |
-| gate | **G8** (delivery 部分) |
+| export_cli | `npm run rd:export-delivery` → `docs/05-delivery/exports/*.docx|pdf` + manifest |
+| gate | **G8** (delivery 部分；校验 manifest + 导出文件哈希) |
 
 ---
 
@@ -187,7 +188,7 @@ G2_Mx (产品增量, M)
 |---|---|
 | `task-blueprint.ts` | 种子任务含 modelTier / reactArtifact |
 | `sdk.ts` | 按 tier 选模型 |
-| `gates.ts` | 结构 + 证据门禁 |
+| `gates.ts` | 结构 + 证据门禁 + G8 交付导出校验 |
 | Hooks | 启动校验 / 停止检查 react_evidence |
 | `superpowers:verification-before-completion` | 执行 Act 前跑命令 |
 

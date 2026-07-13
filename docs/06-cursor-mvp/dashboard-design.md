@@ -25,11 +25,17 @@ npm run rd:dashboard
 
 ## 刷新方式
 
-状态或日志变更后重新运行：
+一次性生成：
 
 ```bash
 npm run rd:status
 npm run rd:dashboard
+```
+
+监听 `state.json` 与 `.managed-rd/logs/` 自动刷新（P3）：
+
+```bash
+npm run rd:dashboard -- --watch
 ```
 
 在浏览器中打开：
@@ -42,7 +48,7 @@ file:///.../ai_code/.managed-rd/dashboard/index.html
 
 ## 后续扩展
 
-- 自动监听 `state.json` 变更并刷新
+- ~~自动监听 `state.json` 变更并刷新~~（`--watch` 已实现）
 - 接入 Canvas 做交互式甘特图与架构图
 - Web 服务化（Express / 静态托管）
 - 从 Orchestrator `run` 完成后自动触发 dashboard 生成

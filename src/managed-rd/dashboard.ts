@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, watch, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { projectPath, resolveProjectRoot, setProjectRoot } from "./paths.js";
 import { DASHBOARD_GATES } from "./gate-registry.js";
@@ -292,19 +292,17 @@ function buildDashboardHtml(state: ManagedState, hookLogs: Record<string, LogEnt
 </html>`;
 }
 
-function parseDashboardArgs(argv: string[]): { project?: string; dir?: string } {
-  const options: { project?: string; dir?: string } = {};
+function parseDashboardArgs(argv: string[]): { project?: string; dir?: string; watch: boolean } {
+  const options: { project?: string; dir?: string; watch: boolean } = { watch: false };
   for (let i = 0; i < argv.length; i += 1) {
     if (argv[i] === "--project" && argv[i + 1]) options.project = argv[i + 1];
     if (argv[i] === "--dir" && argv[i + 1]) options.dir = argv[i + 1];
+    if (argv[i] === "--watch") options.watch = true;
   }
   return options;
 }
 
-function main(): void {
-  const cli = parseDashboardArgs(process.argv.slice(2));
-  setProjectRoot(resolveProjectRoot(cli));
-  const config = loadConfig();
+export function writeDashboard(config = loadConfig()): string {
   const state = loadState(config);
   const hookLogs = loadHookLogs();
   const html = buildDashboardHtml(state, hookLogs);
@@ -313,7 +311,43 @@ function main(): void {
   const outPath = resolve(outDir, "index.html");
   mkdirSync(outDir, { recursive: true });
   writeFileSync(outPath, html);
+  return outPath;
+}
 
+function watchAndRegenerate(config: ReturnType<typeof loadConfig>): void {
+  const statePath = projectPath(config.statePath);
+  const logsDir = projectPath(".managed-rd/logs");
+  mkdirSync(logsDir, { recursive: true });
+
+  let debounce: ReturnType<typeof setTimeout> | undefined;
+  const regenerate = (): void => {
+    if (debounce) clearTimeout(debounce);
+    debounce = setTimeout(() => {
+      const outPath = writeDashboard(config);
+      console.log(`[${nowIso()}] Dashboard refreshed → ${outPath}`);
+    }, 300);
+  };
+
+  regenerate();
+  console.log(`Watching ${statePath} and ${logsDir} (Ctrl+C to stop)...`);
+
+  if (existsSync(statePath)) {
+    watch(statePath, regenerate);
+  }
+  watch(logsDir, regenerate);
+}
+
+function main(): void {
+  const cli = parseDashboardArgs(process.argv.slice(2));
+  setProjectRoot(resolveProjectRoot(cli));
+  const config = loadConfig();
+
+  if (cli.watch) {
+    watchAndRegenerate(config);
+    return;
+  }
+
+  const outPath = writeDashboard(config);
   console.log(`Dashboard written to ${outPath}`);
 }
 

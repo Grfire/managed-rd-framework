@@ -7,7 +7,7 @@
 | **主路径** | **Pandoc**（Markdown → docx/pdf），本地 CLI，可脚本化 |
 | **Excel 大纲** | 保持 Markdown 表格模板 + 人工/半自动填充（`excel-export-outline-filled.md`） |
 | **复杂版式 docx** | 人工终稿（Word/LibreOffice），SDK 只产出 filled outline |
-| **CI 集成** | 可选：`npm run rd:export-delivery`（未来）调用 pandoc |
+| **CI 集成** | `npm run rd:export-delivery` 调用 Pandoc 并写入 manifest |
 
 ## 理由
 
@@ -27,13 +27,29 @@ pandoc docs/05-delivery/delivery-checklist-filled.md -o delivery-checklist.docx
 pandoc docs/05-delivery/delivery-checklist-filled.md -o delivery-checklist.pdf
 ```
 
-4. 在 `delivery-checklist-filled.md` 勾选「Docx/PDF 已生成」并链接路径。
+4. 自动化导出（P3）：
 
-## 开放项（P3）
+```bash
+npm run rd:export-delivery -- --project <slug>
+# 仅 docx：--format docx
+# 校验源文件、不调用 pandoc：--dry-run
+```
+
+输出目录：`docs/05-delivery/exports/`  
+清单：`.managed-rd/delivery-export-manifest.json`（含 SHA-256）
+
+5. 在 `delivery-checklist-filled.md` 勾选「Docx/PDF 已生成」并链接路径。
+
+## 已实现（P3）
 
 - `rd:export-delivery` CLI 封装 pandoc 调用
+- G8 delivery 门禁校验 manifest + 导出文件存在与哈希
+- Dashboard `--watch` 监听 `state.json` 与 logs 自动刷新
+
+## 开放项
+
 - 统一 CSS/reference.docx 模板
-- 与 G8 交付门禁的结构化校验（文件存在 + 哈希记录）
+- LibreOffice headless 备选（复杂版式）
 
 ## 关联
 
