@@ -259,6 +259,7 @@ export async function runPipeline(state: ManagedState, config: OrchestratorConfi
     }
 
     const ranTasks = await runReadyWorkTasks(state, config, options);
+    const unlockedAfterWork = unlockReadyTasks(state);
     const ranGate = await runPhaseGateIfReady(state, config, options);
     const ranIterGate = await runIterationGateIfReady(state, config, options.execute);
 
@@ -285,7 +286,9 @@ export async function runPipeline(state: ManagedState, config: OrchestratorConfi
       return;
     }
 
-    console.log(`Iteration ${i + 1}: tasks=${ranTasks}, gate=${ranGate}, iterGate=${ranIterGate}`);
+    console.log(
+      `Iteration ${i + 1}: tasks=${ranTasks}, unlocked=${unlockedAfterWork}, gate=${ranGate}, iterGate=${ranIterGate}`
+    );
   }
 
   state.pipeline.status = "blocked";

@@ -12,11 +12,19 @@ function priorityRank(priority: ManagedTask["priority"]): number {
 
 const DONE_STATUSES: TaskStatus[] = ["done", "approved"];
 
+/** Cross-phase deps must be done/approved (gate passed); same-phase ready_for_review counts as complete. */
+function isDepComplete(depTask: ManagedTask, forTask: ManagedTask): boolean {
+  if (DONE_STATUSES.includes(depTask.status)) return true;
+  if (depTask.phase === forTask.phase && depTask.status === "ready_for_review") return true;
+  return false;
+}
+
 export function isDependencySatisfied(state: ManagedState, task: ManagedTask): boolean {
-  const doneTaskIds = new Set(
-    state.tasks.filter((t) => DONE_STATUSES.includes(t.status)).map((t) => t.id)
-  );
-  return task.dependencies.every((dep) => doneTaskIds.has(dep));
+  const byId = new Map(state.tasks.map((t) => [t.id, t]));
+  return task.dependencies.every((dep) => {
+    const depTask = byId.get(dep);
+    return depTask ? isDepComplete(depTask, task) : false;
+  });
 }
 
 /** Promote failed tasks back to ready when retries remain (state-machine: failed → ready). */
@@ -56,12 +64,16 @@ export function prepareRunnableTasks(state: ManagedState): { promoted: number; r
 }
 
 export function unlockReadyTasks(state: ManagedState): number {
-  const done = new Set(state.tasks.filter((t) => t.status === "done").map((t) => t.id));
+  const byId = new Map(state.tasks.map((t) => [t.id, t]));
   let unlocked = 0;
 
   for (const task of state.tasks) {
     if (task.status !== "draft") continue;
-    if (!task.dependencies.every((dep) => done.has(dep))) continue;
+    const ok = task.dependencies.every((dep) => {
+      const depTask = byId.get(dep);
+      return depTask ? isDepComplete(depTask, task) : false;
+    });
+    if (!ok) continue;
     setTaskStatus(task, "ready");
     unlocked += 1;
   }

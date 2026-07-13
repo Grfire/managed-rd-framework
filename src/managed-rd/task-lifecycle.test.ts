@@ -82,6 +82,37 @@ describe("task-lifecycle", () => {
     assert.equal(state.tasks[0]?.status, "in_progress");
   });
 
+  it("unlocks same-phase draft when dependency is ready_for_review", () => {
+    const state = emptyState([
+      baseTask({ id: "A", phase: "architecture", status: "ready_for_review" }),
+      baseTask({
+        id: "B",
+        phase: "architecture",
+        status: "draft",
+        dependencies: ["A"]
+      })
+    ]);
+    assert.equal(unlockReadyTasks(state), 1);
+    assert.equal(state.tasks[1]?.status, "ready");
+    assert.equal(isDependencySatisfied(state, state.tasks[1]!), true);
+    assert.equal(selectReadyTasks(state, defaultConfig)[0]?.id, "B");
+  });
+
+  it("does not unlock cross-phase draft when dependency is only ready_for_review", () => {
+    const state = emptyState([
+      baseTask({ id: "A", phase: "requirements", status: "ready_for_review" }),
+      baseTask({
+        id: "B",
+        phase: "product_design",
+        status: "draft",
+        dependencies: ["A"]
+      })
+    ]);
+    assert.equal(unlockReadyTasks(state), 0);
+    assert.equal(state.tasks[1]?.status, "draft");
+    assert.equal(isDependencySatisfied(state, state.tasks[1]!), false);
+  });
+
   it("unlocks draft tasks when dependencies are done", () => {
     const state = emptyState([
       baseTask({ id: "A", status: "done" }),
