@@ -21,6 +21,8 @@
 | `test-self-challenge` | 测试 Agent | 反向质疑和补充测试用例 |
 | `release-packaging` | 运维 Agent | Docker、compose、Release 验证 |
 | `delivery-packaging` | 交付组 | 整理 docx/pdf/excel 交付物 |
+| `middleware-infrastructure-review` | 架构师 | 中间件、消息、缓存、网关、可观测性 |
+| `change-impact-rework` | 项目经理 | Bug/变更影响评估与返工规划 |
 | `skill-discovery-curation` | 项目经理 | 发现、评估和分配更多 Skills |
 
 ## 可安装开源 Skill 类型
@@ -52,6 +54,8 @@
   test-self-challenge/SKILL.md
   release-packaging/SKILL.md
   delivery-packaging/SKILL.md
+  middleware-infrastructure-review/SKILL.md
+  change-impact-rework/SKILL.md
   skill-discovery-curation/SKILL.md
 ```
 

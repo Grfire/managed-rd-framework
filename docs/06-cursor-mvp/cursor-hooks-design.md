@@ -21,7 +21,8 @@
 |---|---|---|---|
 | `subagentStart` | `.cursor/hooks/validate-subagent-task.js` | 对托管研发子 Agent 任务检查 WWH、输入、输出、验收标准；工程/测试任务建议含 `model_tier` 与 `react_artifact` | 缺失关键字段时 ask，解析失败时 allow |
 | `subagentStop` | `.cursor/hooks/record-subagent-result.js` | 记录子 Agent 结束；`ready_for_review` 时检查 `react_evidence` 并提醒门禁 | fail open |
-| `beforeShellExecution` | `.cursor/hooks/guard-shell-command.js` | 仅阻止破坏性命令；其余命令审计后放行（fail open） | fail open |
+| `beforeShellExecution` | `.cursor/hooks/guard-shell-command.js` | 阻止破坏性/敏感读取命令；支持 allowlist；解析失败 **fail-closed** | **fail closed** |
+| `afterFileEdit` | `.cursor/hooks/guard-sensitive-path.js` | 编辑 `.env`/凭证路径时警告 | fail open |
 | `afterShellExecution` | `.cursor/hooks/record-command-result.js` | 记录命令结果；验证类命令额外写入 `verification-evidence.jsonl` | fail open |
 | `afterFileEdit` | `.cursor/hooks/check-artifact-consistency.js` | 记录文档、规则、技能、Hook 编辑，并提醒同步相关源文档 | fail open |
 | `stop` | `.cursor/hooks/session-summary.js` | 记录会话停止，并提醒总结产物和门禁 | fail open |
@@ -56,6 +57,7 @@
   subagent-start.jsonl
   subagent-stop.jsonl
   shell-guard.jsonl
+  sensitive-path.jsonl
   shell-results.jsonl
   file-edits.jsonl
   session-stop.jsonl

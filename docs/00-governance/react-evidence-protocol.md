@@ -78,11 +78,24 @@ NO COMPLETION OR GATE PASS WITHOUT FRESH REACT EVIDENCE
 
 ## 产品测试证据（product-test-v1）
 
-G7 必须额外产出 Markdown 产品验收证据。模板：`docs/templates/engineering/react-evidence-template.md` § Product Test Evidence。
+G7 必须产出 **JSON** 产品验收证据（推荐路径：`docs/04-engineering/product-test-evidence.json` 或 `product-test-evidence-{milestone}.json`）。校验实现：`src/managed-rd/evidence-schema.ts`。
+
+```json
+{
+  "schema": "product-test-v1",
+  "gate_id": "G7",
+  "verdict": "ready_for_release",
+  "cases": [
+    { "id": "PTC-001", "priority": "P0", "verdict": "pass", "req_id": "REQ-001" }
+  ],
+  "reason": { "p0_passed": 3, "p0_total": 3, "s0_s1_open": 0 }
+}
+```
 
 - 每条 PTC-* 用例有 `pass` | `fail` | `deferred`
 - P0 用例不得 `fail` 或未定
-- 必须引用 `product-test-plan.md` 中的用例编号
+- `verdict` 必须为 `ready_for_release`
+- 遗留 Markdown 证据仅在无 JSON 同伴时作 fallback（将逐步废弃）
 
 ## 角色责任
 

@@ -29,10 +29,16 @@
 
 ## 状态流转
 
+与 `docs/06-cursor-mvp/state-machine.md` 一致：
+
 ```text
-draft -> ready_for_review -> approved -> in_progress -> blocked -> done
-                         \-> rejected -> rework -> ready_for_review
+draft -> ready -> in_progress -> ready_for_review -> approved -> done
+                         \-> rejected -> rework -> ready
+in_progress -> failed -> ready (when retries remain)
+in_progress -> blocked (retry limit exceeded)
 ```
+
+> `operating-model.md` 旧版 `draft -> ready_for_review -> approved -> in_progress` 已废弃。
 
 ## 基本约束
 

@@ -1,6 +1,8 @@
 # 评审门禁
 
-评审门禁用于防止低质量产物进入下一阶段。所有门禁都必须记录结论：`approved`、`approved_with_changes`、`rejected`。
+评审门禁用于防止低质量产物进入下一阶段。所有门禁都必须记录结论：`approved`、`approved_with_changes`、`rejected`、`needs_user`。
+
+`needs_user` 表示自动化评审不可用或存在必须人工确认的裁决；pipeline 进入 `blocked`，不得自动推进。详见 `docs/00-governance/gate-registry.md`。
 
 ## G1：需求评审
 

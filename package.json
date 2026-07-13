@@ -9,6 +9,7 @@
   "scripts": {
     "typecheck": "tsc --noEmit",
     "build": "tsc -p tsconfig.build.json",
+    "test": "npm run build --silent && node --test dist/managed-rd/*.test.js",
     "rd:init": "npm run build --silent && node dist/managed-rd/orchestrator.js init",
     "rd:status": "npm run build --silent && node dist/managed-rd/orchestrator.js status",
     "rd:add-task": "npm run build --silent && node dist/managed-rd/orchestrator.js add-task",
@@ -16,6 +17,10 @@
     "rd:verify-execute": "npm run build --silent && node dist/managed-rd/orchestrator.js verify-execute",
     "rd:intake": "npm run build --silent && node dist/managed-rd/orchestrator.js intake",
     "rd:pipeline": "npm run build --silent && node dist/managed-rd/orchestrator.js pipeline",
+    "rd:rework": "npm run build --silent && node dist/managed-rd/orchestrator.js rework",
+    "rd:spawn-iteration": "npm run build --silent && node dist/managed-rd/orchestrator.js spawn-iteration",
+    "rd:approve-gate": "npm run build --silent && node dist/managed-rd/orchestrator.js approve-gate",
+    "rd:blocked-gates": "npm run build --silent && node dist/managed-rd/orchestrator.js blocked-gates",
     "rd:new": "npm run build --silent && node dist/managed-rd/orchestrator.js new",
     "rd:list": "npm run build --silent && node dist/managed-rd/orchestrator.js list",
     "rd:use": "npm run build --silent && node dist/managed-rd/orchestrator.js use",

@@ -1,5 +1,11 @@
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import {
+  allReviewRecordPaths,
+  gateForPhase,
+  PHASE_GATES,
+  type GateRegistryEntry
+} from "./gate-registry.js";
 import { projectPath } from "./paths.js";
 import { buildGatePrompt } from "./prompts.js";
 import { dispatchGateWithSdk } from "./sdk.js";
@@ -12,81 +18,12 @@ import type {
   ManagedState,
   ManagedTask,
   OrchestratorConfig,
-  PhaseGateDefinition,
   ProjectPhase
 } from "./types.js";
+import { isActivePassingDecision } from "./rework.js";
 import { workTasksForPhase } from "./task-blueprint.js";
 
-export const PHASE_GATES: PhaseGateDefinition[] = [
-  {
-    id: "G1",
-    phase: "requirements",
-    title: "Requirements Review",
-    reviewRecordPath: "docs/02-product/g1-review-record.md",
-    checklistPath: "docs/00-governance/review-gates.md",
-    nextPhase: "product_design"
-  },
-  {
-    id: "G2",
-    phase: "product_design",
-    title: "Product Review",
-    reviewRecordPath: "docs/02-product/g2-review-record.md",
-    checklistPath: "docs/00-governance/review-gates.md",
-    nextPhase: "architecture"
-  },
-  {
-    id: "G3",
-    phase: "architecture",
-    title: "Architecture Review (tech + design + plan)",
-    reviewRecordPath: "docs/03-architecture/g3-review-record.md",
-    checklistPath: "docs/00-governance/review-gates.md",
-    nextPhase: "detailed_design"
-  },
-  {
-    id: "G4",
-    phase: "detailed_design",
-    title: "Detailed Design Review",
-    reviewRecordPath: "docs/04-engineering/g5-review-record.md",
-    checklistPath: "docs/00-governance/review-gates.md",
-    nextPhase: "engineering"
-  },
-  {
-    id: "G5",
-    phase: "engineering",
-    title: "Code Review Gate",
-    reviewRecordPath: "docs/04-engineering/g6-review-record.md",
-    checklistPath: "docs/00-governance/review-gates.md",
-    nextPhase: "testing"
-  },
-  {
-    id: "G6",
-    phase: "testing",
-    title: "Test Release Gate",
-    reviewRecordPath: "docs/04-engineering/g7-review-record.md",
-    checklistPath: "docs/00-governance/review-gates.md",
-    nextPhase: "release"
-  },
-  {
-    id: "G7",
-    phase: "release",
-    title: "Release Review",
-    reviewRecordPath: "docs/04-engineering/g8-release-review-record.md",
-    checklistPath: "docs/00-governance/review-gates.md",
-    nextPhase: "delivery"
-  },
-  {
-    id: "G8",
-    phase: "delivery",
-    title: "Delivery Review",
-    reviewRecordPath: "docs/05-delivery/g8-delivery-review-record.md",
-    checklistPath: "docs/05-delivery/delivery-checklist.md",
-    nextPhase: "completed"
-  }
-];
-
-export function gateForPhase(phase: ProjectPhase): PhaseGateDefinition | undefined {
-  return PHASE_GATES.find((gate) => gate.phase === phase);
-}
+export { gateForPhase, PHASE_GATES };
 
 function outputPathsForPhaseTasks(tasks: ManagedTask[]): string[] {
   return [...new Set(tasks.flatMap((task) => task.outputs))];
@@ -107,7 +44,7 @@ function parseVerdictFromText(text: string): GateVerdict | undefined {
   return undefined;
 }
 
-function writeReviewRecord(gate: PhaseGateDefinition, result: GateReviewResult, state: ManagedState): void {
+function writeReviewRecord(gate: GateRegistryEntry, result: GateReviewResult, state: ManagedState): void {
   const absolute = projectPath(gate.reviewRecordPath);
   mkdirSync(dirname(absolute), { recursive: true });
 
@@ -119,6 +56,7 @@ function writeReviewRecord(gate: PhaseGateDefinition, result: GateReviewResult, 
     "",
     `- Project: ${state.project.name}`,
     `- Gate: ${gate.id}`,
+    `- Doc gates covered: ${gate.coversDocGates.join(", ")}`,
     `- Date: ${nowIso().slice(0, 10)}`,
     `- Reviewer: project-manager (auto-gate)`,
     `- Phase: ${gate.phase}`,
@@ -144,7 +82,7 @@ function writeReviewRecord(gate: PhaseGateDefinition, result: GateReviewResult, 
   writeFileSync(absolute, `${body.join("\n")}\n`);
 }
 
-export function runStructuralGateReview(gate: PhaseGateDefinition, state: ManagedState): GateReviewResult {
+export function runStructuralGateReview(gate: GateRegistryEntry, state: ManagedState): GateReviewResult {
   const phaseTasks = workTasksForPhase(state.tasks, gate.phase);
   const outputs = outputPathsForPhaseTasks(phaseTasks);
   const missing = outputs.filter((path) => !fileHasContent(path));
@@ -178,7 +116,7 @@ export function runStructuralGateReview(gate: PhaseGateDefinition, state: Manage
 }
 
 export async function runGateReview(
-  gate: PhaseGateDefinition,
+  gate: GateRegistryEntry,
   state: ManagedState,
   config: OrchestratorConfig,
   execute: boolean
@@ -214,20 +152,23 @@ export async function runGateReview(
   const run = await dispatchGateWithSdk(prompt, config, gate.id);
 
   if (run.status === "error") {
-    const fallback: GateReviewResult = {
+    const blocked: GateReviewResult = {
       gateId: gate.id,
-      verdict: "approved_with_changes",
-      rationale: `SDK gate review failed (${run.error ?? "unknown"}); structural checks passed. Fallback: approved_with_changes.`,
-      reviewRecordPath: gate.reviewRecordPath
+      verdict: "needs_user",
+      rationale: `SDK gate review failed (${run.error ?? "unknown"}). Structural checks passed but automated review is unavailable — manual PM review required (fail-closed).`,
+      reviewRecordPath: gate.reviewRecordPath,
+      conditions: ["Re-run gate after fixing SDK/API access, or record manual verdict in the review record."]
     };
-    writeReviewRecord(gate, fallback, state);
-    return fallback;
+    writeReviewRecord(gate, blocked, state);
+    return blocked;
   }
 
   let verdict: GateVerdict = structural.verdict;
-  if (existsSync(projectPath(gate.reviewRecordPath))) {
-    const recordText = readFileSync(projectPath(gate.reviewRecordPath), "utf8");
+  for (const recordPath of allReviewRecordPaths(gate)) {
+    if (!existsSync(projectPath(recordPath))) continue;
+    const recordText = readFileSync(projectPath(recordPath), "utf8");
     verdict = parseVerdictFromText(recordText) ?? verdict;
+    break;
   }
 
   const result: GateReviewResult = {
@@ -240,9 +181,9 @@ export async function runGateReview(
   return result;
 }
 
-export function recordGateDecision(state: ManagedState, gate: PhaseGateDefinition, result: GateReviewResult): void {
+export function recordGateDecision(state: ManagedState, gate: GateRegistryEntry, result: GateReviewResult): void {
   const decision: ManagedDecision = {
-    id: `DEC-${gate.id}-${Date.now()}`,
+    id: `DEC-${gate.id}-${gate.phase}-${Date.now()}`,
     phase: gate.phase,
     title: `${gate.id} ${gate.title}`,
     decision: result.verdict,
@@ -263,11 +204,24 @@ export function phaseReadyForGate(state: ManagedState, phase: ProjectPhase): boo
   return tasks.every((task) => task.status === "ready_for_review" || task.status === "done");
 }
 
-export function gateAlreadyRecorded(state: ManagedState, gate: PhaseGateDefinition): boolean {
+export function gateAlreadyRecorded(state: ManagedState, gate: GateRegistryEntry): boolean {
   return state.decisions.some(
     (decision) =>
       decision.phase === gate.phase &&
-      isGatePassingVerdict(decision.decision as GateVerdict) &&
-      decision.title.includes(gate.id)
+      decision.title.startsWith(`${gate.id} `) &&
+      isActivePassingDecision(decision) &&
+      isGatePassingVerdict(decision.decision as GateVerdict)
   );
+}
+
+export function resolveGateDecisionStatus(
+  state: ManagedState,
+  gateId: string,
+  phase: ProjectPhase
+): string {
+  const matches = state.decisions.filter(
+    (d) => d.phase === phase && d.title.startsWith(`${gateId} `) && d.active !== false
+  );
+  if (matches.length === 0) return "pending";
+  return matches[matches.length - 1].decision;
 }

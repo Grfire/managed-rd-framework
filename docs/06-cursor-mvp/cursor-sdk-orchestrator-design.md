@@ -63,7 +63,7 @@ src/managed-rd/
 
 流水线行为：
 
-- `intake` 生成 18 个阶段任务，首个 `TASK-REQ-001` 为 ready。
+- `intake` 生成 **20** 个阶段任务，首个 `TASK-REQ-001` 为 ready。Gate 定义见 `docs/00-governance/gate-registry.md`。
 - `pipeline` 每轮最多执行 `maxConcurrentTasks` 个 ready 任务。
 - 当前阶段全部任务 `ready_for_review` 后自动跑门禁。
 - 门禁 `approved` / `approved_with_changes` → 任务 done、推进 phase、解锁下游。

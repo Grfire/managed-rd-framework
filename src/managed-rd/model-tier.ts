@@ -17,7 +17,6 @@ export const DEFAULT_GATE_MODEL_TIER: Record<string, ModelTier> = {
   G1: "S",
   G2: "S",
   G3: "S",
-  G4: "S",
   G5: "S",
   G6: "S",
   G7: "S",

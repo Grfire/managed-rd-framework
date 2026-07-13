@@ -1,4 +1,5 @@
 import { existsSync } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { projectPath } from "./paths.js";
 import {
   gateAlreadyRecorded,
@@ -9,45 +10,31 @@ import {
   runGateReview
 } from "./gates.js";
 import { buildTaskPrompt } from "./prompts.js";
-import { dispatchPromptWithSdk, dispatchTaskWithSdk, requireApiKey } from "./sdk.js";
+import { dispatchTaskWithSdk, requireApiKey } from "./sdk.js";
 import { appendRunLog, nowIso, saveState } from "./state.js";
-import { initialReadyTaskIds, workTasksForPhase } from "./task-blueprint.js";
+import { runIterationGateIfReady } from "./iteration-gates.js";
+import { spawnConditionReworkTasks } from "./rework.js";
+import { workTasksForPhase } from "./task-blueprint.js";
+import {
+  prepareRunnableTasks,
+  runWithConcurrency,
+  selectReadyTasks,
+  setTaskStatus,
+  unlockReadyTasks
+} from "./task-lifecycle.js";
 import type {
   ManagedArtifact,
   ManagedRun,
   ManagedState,
   ManagedTask,
   OrchestratorConfig,
-  ProjectPhase,
-  TaskStatus
+  ProjectPhase
 } from "./types.js";
-import { randomUUID } from "node:crypto";
 
 export interface PipelineOptions {
   execute: boolean;
   maxIterations?: number;
   limit?: number;
-}
-
-function priorityRank(priority: ManagedTask["priority"]): number {
-  return { P0: 0, P1: 1, P2: 2, P3: 3 }[priority];
-}
-
-function setTaskStatus(task: ManagedTask, status: TaskStatus): void {
-  task.status = status;
-  task.updatedAt = nowIso();
-}
-
-function selectReadyTasks(state: ManagedState, config: OrchestratorConfig, limit?: number): ManagedTask[] {
-  const doneTaskIds = new Set(
-    state.tasks.filter((task) => task.status === "done" || task.status === "approved").map((task) => task.id)
-  );
-
-  return state.tasks
-    .filter((task) => task.status === "ready")
-    .filter((task) => task.dependencies.every((dependency) => doneTaskIds.has(dependency)))
-    .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority))
-    .slice(0, limit ?? config.maxConcurrentTasks);
 }
 
 function registerTaskArtifacts(state: ManagedState, task: ManagedTask): void {
@@ -76,7 +63,7 @@ function registerTaskArtifacts(state: ManagedState, task: ManagedTask): void {
   }
 }
 
-async function dispatchDryRun(task: ManagedTask): Promise<ManagedRun> {
+async function dispatchDryRun(task: ManagedTask, state: ManagedState): Promise<ManagedRun> {
   const run: ManagedRun = {
     id: `run-${randomUUID()}`,
     taskId: task.id,
@@ -88,26 +75,12 @@ async function dispatchDryRun(task: ManagedTask): Promise<ManagedRun> {
   };
 
   appendRunLog(run, {
-    prompt: buildTaskPrompt(task),
+    prompt: buildTaskPrompt(task, state),
     note: "Dry-run only. No Cursor SDK run was created."
   });
 
   console.log(`DRY-RUN ${task.id}: ${task.title}`);
   return run;
-}
-
-function unlockReadyTasks(state: ManagedState): number {
-  const done = new Set(state.tasks.filter((t) => t.status === "done").map((t) => t.id));
-  let unlocked = 0;
-
-  for (const task of state.tasks) {
-    if (task.status !== "draft") continue;
-    if (!task.dependencies.every((dep) => done.has(dep))) continue;
-    setTaskStatus(task, "ready");
-    unlocked += 1;
-  }
-
-  return unlocked;
 }
 
 function markPhaseTasksDone(state: ManagedState, phase: ProjectPhase): void {
@@ -131,6 +104,37 @@ function allPipelineTasksDone(state: ManagedState): boolean {
   return state.tasks.length > 0 && state.tasks.every((task) => task.status === "done" || task.status === "cancelled");
 }
 
+async function executeOneTask(
+  state: ManagedState,
+  task: ManagedTask,
+  config: OrchestratorConfig,
+  options: PipelineOptions
+): Promise<void> {
+  setTaskStatus(task, "in_progress");
+
+  const run = options.execute
+    ? await dispatchTaskWithSdk(task, config, buildTaskPrompt(task, state))
+      : await dispatchDryRun(task, state);
+
+  state.runs.push(run);
+
+  if (options.execute) {
+    if (run.status === "finished") {
+      registerTaskArtifacts(state, task);
+      setTaskStatus(task, "ready_for_review");
+      console.log(`EXECUTE ${task.id}: finished → ready_for_review`);
+    } else {
+      task.retryCount += 1;
+      setTaskStatus(task, task.retryCount >= task.retryLimit ? "blocked" : "failed");
+      console.log(`EXECUTE ${task.id}: ${run.status} (${run.error ?? "unknown"})`);
+    }
+  } else {
+    registerTaskArtifacts(state, task);
+    setTaskStatus(task, "ready_for_review");
+    console.log(`DRY-RUN ${task.id}: prompt logged → simulated ready_for_review`);
+  }
+}
+
 async function runReadyWorkTasks(
   state: ManagedState,
   config: OrchestratorConfig,
@@ -139,31 +143,10 @@ async function runReadyWorkTasks(
   const tasks = selectReadyTasks(state, config, options.limit);
   if (tasks.length === 0) return 0;
 
-  for (const task of tasks) {
-    setTaskStatus(task, "in_progress");
-
-    const run = options.execute
-      ? await dispatchTaskWithSdk(task, config, buildTaskPrompt(task))
-      : await dispatchDryRun(task);
-
-    state.runs.push(run);
-
-    if (options.execute) {
-      if (run.status === "finished") {
-        registerTaskArtifacts(state, task);
-        setTaskStatus(task, "ready_for_review");
-        console.log(`EXECUTE ${task.id}: finished → ready_for_review`);
-      } else {
-        task.retryCount += 1;
-        setTaskStatus(task, task.retryCount >= task.retryLimit ? "blocked" : "failed");
-        console.log(`EXECUTE ${task.id}: ${run.status} (${run.error ?? "unknown"})`);
-      }
-    } else {
-      registerTaskArtifacts(state, task);
-      setTaskStatus(task, "ready_for_review");
-      console.log(`DRY-RUN ${task.id}: prompt logged → simulated ready_for_review`);
-    }
-  }
+  const concurrency = options.limit ?? config.maxConcurrentTasks;
+  await runWithConcurrency(tasks, concurrency, async (task) => {
+    await executeOneTask(state, task, config, options);
+  });
 
   return tasks.length;
 }
@@ -214,6 +197,14 @@ async function runPhaseGateIfReady(
   markPhaseTasksDone(state, currentPhase);
   advanceProjectPhase(state, gate.nextPhase);
   const unlocked = unlockReadyTasks(state);
+
+  if (result.verdict === "approved_with_changes" && result.conditions?.length) {
+    const reworkTasks = spawnConditionReworkTasks(state, gate, result);
+    console.log(
+      `GATE ${gate.id}: spawned ${reworkTasks.length} condition rework task(s): ${reworkTasks.map((t) => t.id).join(", ")}`
+    );
+  }
+
   console.log(`GATE ${gate.id}: ${result.verdict} → phase ${gate.nextPhase}, unlocked ${unlocked} tasks.`);
 
   if (gate.nextPhase === "completed") {
@@ -243,7 +234,10 @@ export async function runPipeline(state: ManagedState, config: OrchestratorConfi
     return;
   }
 
-  // Bootstrap: unlock any draft tasks whose dependencies are already done.
+  const { promoted, recovered } = prepareRunnableTasks(state);
+  if (promoted > 0) console.log(`Recovered ${promoted} failed task(s) → ready (retries remaining).`);
+  if (recovered > 0) console.log(`Recovered ${recovered} stale in_progress task(s) → ready.`);
+
   unlockReadyTasks(state);
 
   for (let i = 0; i < maxIterations; i += 1) {
@@ -266,10 +260,11 @@ export async function runPipeline(state: ManagedState, config: OrchestratorConfi
 
     const ranTasks = await runReadyWorkTasks(state, config, options);
     const ranGate = await runPhaseGateIfReady(state, config, options);
+    const ranIterGate = await runIterationGateIfReady(state, config, options.execute);
 
     saveState(state, config);
 
-    if (ranTasks === 0 && !ranGate) {
+    if (ranTasks === 0 && !ranGate && !ranIterGate) {
       const pending = state.tasks.filter(
         (t) => !["done", "cancelled", "blocked"].includes(t.status)
       );
@@ -290,7 +285,7 @@ export async function runPipeline(state: ManagedState, config: OrchestratorConfi
       return;
     }
 
-    console.log(`Iteration ${i + 1}: tasks=${ranTasks}, gate=${ranGate}`);
+    console.log(`Iteration ${i + 1}: tasks=${ranTasks}, gate=${ranGate}, iterGate=${ranIterGate}`);
   }
 
   state.pipeline.status = "blocked";

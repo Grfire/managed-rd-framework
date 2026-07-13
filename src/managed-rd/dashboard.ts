@@ -2,6 +2,9 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { projectPath, resolveProjectRoot, setProjectRoot } from "./paths.js";
+import { DASHBOARD_GATES } from "./gate-registry.js";
+import { resolveGateDecisionStatus } from "./gates.js";
+import { readSessionTelemetry, summarizeRunTelemetry } from "./iteration-gates.js";
 import { loadConfig, loadState, nowIso } from "./state.js";
 import type { ManagedRun, ManagedState, ManagedTask } from "./types.js";
 
@@ -133,24 +136,53 @@ function renderHookSummary(hookLogs: Record<string, LogEntry[]>): string {
   return cards || "<p class=\"muted\">No hook logs found.</p>";
 }
 
-function renderReviewGates(state: ManagedState): string {
-  const g1Decision = state.decisions.find((d) => d.id === "DEC-G1-001")?.decision ?? "pending";
-  const gates = [
-    { id: "G1", name: "需求评审", status: g1Decision },
-    { id: "G2", name: "产品评审", status: "pending" },
-    { id: "G3", name: "技术选型评审", status: "pending" },
-    { id: "G4", name: "架构评审", status: "pending" },
-    { id: "G5", name: "详细设计评审", status: "pending" },
-    { id: "G6", name: "Code Review", status: "pending" },
-    { id: "G7", name: "测试放行", status: "pending" },
-    { id: "G8", name: "Release 与交付", status: "pending" }
-  ];
+function resolveDashboardGateStatus(state: ManagedState, row: (typeof DASHBOARD_GATES)[number]): string {
+  const statuses = row.resolveFrom.map(({ gateId, phase }) => resolveGateDecisionStatus(state, gateId, phase));
+  if (statuses.every((s) => s === "pending")) return "pending";
+  if (statuses.some((s) => s === "rejected" || s === "needs_user")) {
+    return statuses.find((s) => s === "rejected" || s === "needs_user") ?? "rejected";
+  }
+  if (statuses.some((s) => s === "approved_with_changes")) return "approved_with_changes";
+  if (statuses.every((s) => s === "approved")) return "approved";
+  return statuses.find((s) => s !== "pending") ?? "pending";
+}
 
-  return gates
+function renderReviewGates(state: ManagedState): string {
+  return DASHBOARD_GATES.map((gate) => {
+    const status = resolveDashboardGateStatus(state, gate);
+    const badge = status === "pending" ? "ready" : status === "approved_with_changes" ? "ready_for_review" : status === "approved" ? "done" : "badge-error";
+    return `<div class="gate"><span class="gate-id">${gate.docGateId}</span><span>${gate.displayName}</span><span class="badge ${statusClass(badge)}">${status}</span></div>`;
+  }).join("");
+}
+
+function renderIterationGates(state: ManagedState): string {
+  const entries = Object.entries(state.gateStatus ?? {}).filter(([id]) => id.includes("_M"));
+  if (entries.length === 0) return "<p class=\"muted\">No iteration gates registered.</p>";
+  return entries
     .map(
-      (gate) => `<div class="gate"><span class="gate-id">${gate.id}</span><span>${gate.name}</span><span class="badge ${statusClass(gate.status === "pending" ? "ready" : gate.status === "approved_with_changes" ? "ready_for_review" : "done")}">${gate.status}</span></div>`
+      ([id, status]) =>
+        `<div class="gate"><span class="gate-id">${escapeHtml(id)}</span><span>Iteration gate</span><span class="badge ${statusClass(status === "pending" ? "ready" : status)}">${escapeHtml(status)}</span></div>`
     )
     .join("");
+}
+
+function renderIterations(state: ManagedState): string {
+  if (!state.iterations?.length) return "<p class=\"muted\">No iterations.</p>";
+  const rows = state.iterations
+    .map(
+      (it) => `<tr><td>${escapeHtml(it.id)}</td><td>${escapeHtml(it.status)}</td><td>${it.taskIds.length}</td><td>${escapeHtml(it.createdAt)}</td></tr>`
+    )
+    .join("");
+  return `<table><thead><tr><th>ID</th><th>Status</th><th>Tasks</th><th>Created</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderTelemetry(state: ManagedState): string {
+  const runs = summarizeRunTelemetry(state);
+  const sessions = readSessionTelemetry();
+  return `<div class="grid">
+    <div class="card"><h3>SDK Runs</h3><p class="metric">${runs.totalRuns}</p><p class="muted">finished ${runs.finishedRuns} · errors ${runs.errorRuns}</p></div>
+    <div class="card"><h3>Cursor Sessions</h3><p class="metric">${sessions.sessions}</p><p class="muted">tokens in ${sessions.inputTokens} · out ${sessions.outputTokens}</p></div>
+  </div>`;
 }
 
 function buildDashboardHtml(state: ManagedState, hookLogs: Record<string, LogEntry[]>): string {
@@ -163,6 +195,7 @@ function buildDashboardHtml(state: ManagedState, hookLogs: Record<string, LogEnt
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta http-equiv="refresh" content="60" />
   <title>Managed R&D Dashboard</title>
   <style>
     :root { --bg:#0f1419; --panel:#1a2332; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --border:#30363d; --ok:#3fb950; --warn:#d29922; --err:#f85149; }
@@ -224,6 +257,17 @@ function buildDashboardHtml(state: ManagedState, hookLogs: Record<string, LogEnt
     </section>
 
     <section>
+      <h2>Iterations</h2>
+      ${renderIterations(state)}
+      <div class="gates" style="margin-top:16px">${renderIterationGates(state)}</div>
+    </section>
+
+    <section>
+      <h2>Telemetry</h2>
+      ${renderTelemetry(state)}
+    </section>
+
+    <section>
       <h2>Review Gates</h2>
       <div class="gates">${renderReviewGates(state)}</div>
     </section>
@@ -243,7 +287,7 @@ function buildDashboardHtml(state: ManagedState, hookLogs: Record<string, LogEnt
       <div class="grid">${renderHookSummary(hookLogs)}</div>
     </section>
   </main>
-  <footer>Generated at ${escapeHtml(generatedAt)} · Regenerate with <code>npm run rd:dashboard</code></footer>
+  <footer>Generated at ${escapeHtml(generatedAt)} · auto-refresh 60s · Regenerate with <code>npm run rd:dashboard</code></footer>
 </body>
 </html>`;
 }

@@ -1,7 +1,9 @@
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { projectPath } from "./paths.js";
 import type { ManagedRun, ManagedState, OrchestratorConfig } from "./types.js";
+import { STATE_SCHEMA_VERSION } from "./types.js";
+import { withStateLock } from "./state-lock.js";
 
 export const defaultConfig: OrchestratorConfig = {
   model: "composer-2.5",
@@ -26,7 +28,6 @@ export const defaultConfig: OrchestratorConfig = {
     G1: "S",
     G2: "S",
     G3: "S",
-    G4: "S",
     G5: "S",
     G6: "S",
     G7: "S",
@@ -47,6 +48,7 @@ export function nowIso(): string {
 
 export function createInitialState(projectName = "managed-rd-project"): ManagedState {
   return {
+    schemaVersion: STATE_SCHEMA_VERSION,
     project: {
       name: projectName,
       phase: "initialized",
@@ -57,8 +59,22 @@ export function createInitialState(projectName = "managed-rd-project"): ManagedS
     artifacts: [],
     runs: [],
     risks: [],
-    decisions: []
+    decisions: [],
+    iterations: [],
+    gateStatus: {}
   };
+}
+
+function migrateState(raw: ManagedState): ManagedState {
+  if (!raw.schemaVersion || raw.schemaVersion < 2) {
+    raw.schemaVersion = STATE_SCHEMA_VERSION;
+    raw.iterations = raw.iterations ?? [];
+    raw.gateStatus = raw.gateStatus ?? {};
+    for (const decision of raw.decisions) {
+      if (decision.active === undefined) decision.active = true;
+    }
+  }
+  return raw;
 }
 
 export function ensureDirForFile(filePath: string): void {
@@ -81,13 +97,33 @@ export function loadState(config = defaultConfig): ManagedState {
     return state;
   }
 
-  return JSON.parse(readFileSync(statePath, "utf8")) as ManagedState;
+  return withStateLock(() => {
+    const parsed = JSON.parse(readFileSync(statePath, "utf8")) as ManagedState;
+    return migrateState(parsed);
+  });
 }
 
 export function saveState(state: ManagedState, config = defaultConfig): void {
-  state.project.updatedAt = nowIso();
-  ensureDirForFile(config.statePath);
-  writeFileSync(projectPath(config.statePath), `${JSON.stringify(state, null, 2)}\n`);
+  withStateLock(() => {
+    state.schemaVersion = STATE_SCHEMA_VERSION;
+    state.project.updatedAt = nowIso();
+    ensureDirForFile(config.statePath);
+
+    const absolute = projectPath(config.statePath);
+    const tmp = `${absolute}.tmp`;
+    const payload = `${JSON.stringify(state, null, 2)}\n`;
+    writeFileSync(tmp, payload);
+    renameSync(tmp, absolute);
+  });
+}
+
+export function backupStateIfExists(config = defaultConfig): string | undefined {
+  const absolute = projectPath(config.statePath);
+  if (!existsSync(absolute)) return undefined;
+
+  const backupPath = `${absolute}.bak-${Date.now()}`;
+  copyFileSync(absolute, backupPath);
+  return backupPath;
 }
 
 export function appendRunLog(run: ManagedRun, payload: unknown, config = defaultConfig): void {

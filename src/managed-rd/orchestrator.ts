@@ -2,6 +2,9 @@
 import { randomUUID } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { runIntake } from "./intake.js";
+import { spawnIterationRound } from "./iteration.js";
+import { approveGate, listBlockedGates } from "./gate-approval.js";
+import { applyChangeImpact, parseChangeImpactFile } from "./rework.js";
 import { runPipeline } from "./pipeline.js";
 import { buildTaskPrompt } from "./prompts.js";
 import {
@@ -23,7 +26,13 @@ import {
   saveDefaultConfig,
   saveState
 } from "./state.js";
-import type { ManagedRun, ManagedState, ManagedTask, OrchestratorConfig, TaskStatus } from "./types.js";
+import {
+  prepareRunnableTasks,
+  runWithConcurrency,
+  selectReadyTasks,
+  setTaskStatus
+} from "./task-lifecycle.js";
+import type { ManagedRun, ManagedState, ManagedTask, OrchestratorConfig } from "./types.js";
 
 interface CliOptions {
   command:
@@ -34,6 +43,10 @@ interface CliOptions {
     | "verify-execute"
     | "intake"
     | "pipeline"
+    | "rework"
+    | "spawn-iteration"
+    | "approve-gate"
+    | "blocked-gates"
     | "new"
     | "list"
     | "use"
@@ -49,6 +62,12 @@ interface CliOptions {
   dir?: string;
   name?: string;
   slug?: string;
+  iteration?: string;
+  includeDesign?: boolean;
+  gate?: string;
+  phase?: string;
+  verdict?: string;
+  note?: string;
 }
 
 function parseArgs(argv: string[]): CliOptions {
@@ -61,6 +80,10 @@ function parseArgs(argv: string[]): CliOptions {
     "verify-execute",
     "intake",
     "pipeline",
+    "rework",
+    "spawn-iteration",
+    "approve-gate",
+    "blocked-gates",
     "new",
     "list",
     "use"
@@ -81,6 +104,12 @@ function parseArgs(argv: string[]): CliOptions {
     if (rest[i] === "--slug" && rest[i + 1]) options.slug = rest[i + 1];
     if (rest[i] === "--file" && rest[i + 1]) options.file = rest[i + 1];
     if (rest[i] === "--brief" && rest[i + 1]) options.brief = rest[i + 1];
+    if (rest[i] === "--iteration" && rest[i + 1]) options.iteration = rest[i + 1];
+    if (rest[i] === "--include-design") options.includeDesign = true;
+    if (rest[i] === "--gate" && rest[i + 1]) options.gate = rest[i + 1];
+    if (rest[i] === "--phase" && rest[i + 1]) options.phase = rest[i + 1];
+    if (rest[i] === "--verdict" && rest[i + 1]) options.verdict = rest[i + 1];
+    if (rest[i] === "--note" && rest[i + 1]) options.note = rest[i + 1];
   }
 
   return options;
@@ -114,6 +143,10 @@ Usage:
   npm run rd:use -- --project <slug>
   npm run rd:intake -- --project <slug> --brief "..."
   npm run rd:pipeline -- --project <slug> [--execute]
+  npm run rd:rework -- --project <slug> --file docs/04-engineering/change-impact-assessment.md
+  npm run rd:spawn-iteration -- --project <slug> --iteration M2.5 [--include-design]
+  npm run rd:approve-gate -- --gate G7 --phase testing --verdict approved --note "manual sign-off"
+  npm run rd:blocked-gates
   npm run rd:status [--project <slug>]
   npm run rd:dashboard [--project <slug>]
   npm run rd:verify-execute
@@ -125,6 +158,10 @@ Commands:
   init            Create .managed-rd/state.json in current project
   intake          Capture brief, write raw requirements, generate task DAG
   pipeline        Loop: execute tasks → auto gates → advance phases
+  rework          Apply change-impact assessment (R1–R4 rework)
+  spawn-iteration Spawn M2.x incremental task chain
+  approve-gate    Record manual gate verdict (unblock needs_user)
+  blocked-gates   List gates awaiting user decision
   status          Print project / pipeline / task summary
   add-task        Add a task from JSON
   verify-execute  Check CURSOR_API_KEY and SDK
@@ -140,6 +177,9 @@ Options:
   --reset           Replace state on intake
   --brief / --file  Intake input
   --limit / --max-iterations  Pipeline tuning
+  --iteration         Iteration id for spawn-iteration (e.g. M2.5)
+  --include-design    Include detailed-design task in iteration chain
+  --gate / --phase / --verdict / --note   Manual gate approval
 `);
 }
 
@@ -163,25 +203,6 @@ function countBy(values: string[]): Record<string, number> {
     acc[value] = (acc[value] ?? 0) + 1;
     return acc;
   }, {});
-}
-
-function selectReadyTasks(state: ManagedState, config: OrchestratorConfig, limit?: number): ManagedTask[] {
-  const doneTaskIds = new Set(state.tasks.filter((task) => task.status === "done" || task.status === "approved").map((task) => task.id));
-  const selected = state.tasks
-    .filter((task) => task.status === "ready")
-    .filter((task) => task.dependencies.every((dependency) => doneTaskIds.has(dependency)))
-    .sort((a, b) => priorityRank(a.priority) - priorityRank(b.priority));
-
-  return selected.slice(0, limit ?? config.maxConcurrentTasks);
-}
-
-function priorityRank(priority: ManagedTask["priority"]): number {
-  return { P0: 0, P1: 1, P2: 2, P3: 3 }[priority];
-}
-
-function setTaskStatus(task: ManagedTask, status: TaskStatus): void {
-  task.status = status;
-  task.updatedAt = nowIso();
 }
 
 function addTaskFromFile(state: ManagedState, filePath: string): ManagedTask {
@@ -219,7 +240,7 @@ function addTaskFromFile(state: ManagedState, filePath: string): ManagedTask {
   return task;
 }
 
-async function dispatchDryRun(task: ManagedTask): Promise<ManagedRun> {
+async function dispatchDryRun(task: ManagedTask, state: ManagedState): Promise<ManagedRun> {
   const run: ManagedRun = {
     id: `run-${randomUUID()}`,
     taskId: task.id,
@@ -231,7 +252,7 @@ async function dispatchDryRun(task: ManagedTask): Promise<ManagedRun> {
   };
 
   appendRunLog(run, {
-    prompt: buildTaskPrompt(task),
+    prompt: buildTaskPrompt(task, state),
     note: "Dry-run only. No Cursor SDK run was created."
   });
 
@@ -316,6 +337,10 @@ async function runReadyTasks(state: ManagedState, config: OrchestratorConfig, op
     requireApiKey();
   }
 
+  const { promoted, recovered } = prepareRunnableTasks(state);
+  if (promoted > 0) console.log(`Recovered ${promoted} failed task(s) → ready.`);
+  if (recovered > 0) console.log(`Recovered ${recovered} stale in_progress task(s) → ready.`);
+
   const tasks = selectReadyTasks(state, config, options.limit);
 
   if (tasks.length === 0) {
@@ -323,10 +348,12 @@ async function runReadyTasks(state: ManagedState, config: OrchestratorConfig, op
     return;
   }
 
-  for (const task of tasks) {
+  await runWithConcurrency(tasks, options.limit ?? config.maxConcurrentTasks, async (task) => {
+    setTaskStatus(task, "in_progress");
+
     const run = options.execute
-      ? await dispatchTaskWithSdk(task, config, buildTaskPrompt(task))
-      : await dispatchDryRun(task);
+      ? await dispatchTaskWithSdk(task, config, buildTaskPrompt(task, state))
+      : await dispatchDryRun(task, state);
     state.runs.push(run);
 
     if (options.execute) {
@@ -335,8 +362,10 @@ async function runReadyTasks(state: ManagedState, config: OrchestratorConfig, op
         task.retryCount += 1;
         setTaskStatus(task, task.retryCount >= task.retryLimit ? "blocked" : "failed");
       }
+    } else {
+      setTaskStatus(task, "ready_for_review");
     }
-  }
+  });
 
   saveState(state, config);
 }
@@ -421,6 +450,52 @@ async function main(): Promise<void> {
       limit: options.limit,
       maxIterations: options.maxIterations
     });
+    return;
+  }
+
+  if (options.command === "rework") {
+    if (!options.file) throw new Error("rework requires --file <change-impact-assessment.md>.");
+    const assessment = parseChangeImpactFile(options.file);
+    const result = applyChangeImpact(state, assessment);
+    saveState(state, config);
+    console.log(`Rework applied for ${assessment.changeId} (${assessment.reworkType}).`);
+    console.log(`  invalidated gates: ${result.invalidatedGates}`);
+    console.log(`  reopened tasks: ${result.reopenedTasks}`);
+    console.log(`  deprecated artifacts: ${result.deprecatedArtifacts}`);
+    return;
+  }
+
+  if (options.command === "spawn-iteration") {
+    if (!options.iteration) throw new Error("spawn-iteration requires --iteration M2.x");
+    const { tasks, round } = spawnIterationRound(
+      state,
+      { projectName: state.project.name, brief: state.pipeline?.brief ?? "" },
+      { iterationId: options.iteration, includeDesign: options.includeDesign }
+    );
+    saveState(state, config);
+    console.log(`Spawned iteration ${round.id}: ${tasks.length} tasks, gates ${round.gateIds.join(", ")}`);
+    console.log(`  ready: ${tasks.filter((t) => t.status === "ready").map((t) => t.id).join(", ") || "none"}`);
+    return;
+  }
+
+  if (options.command === "blocked-gates") {
+    const blocked = listBlockedGates(state);
+    console.log(JSON.stringify(blocked, null, 2));
+    return;
+  }
+
+  if (options.command === "approve-gate") {
+    if (!options.gate || !options.phase || !options.verdict) {
+      throw new Error("approve-gate requires --gate, --phase, and --verdict.");
+    }
+    const decision = approveGate(state, {
+      gateId: options.gate,
+      phase: options.phase as ManagedState["project"]["phase"],
+      verdict: options.verdict as "approved" | "approved_with_changes" | "rejected",
+      rationale: options.note ?? "User approved via rd:approve-gate"
+    });
+    saveState(state, config);
+    console.log(`Gate ${options.gate} (${options.phase}) → ${decision.decision}`);
     return;
   }
 

@@ -1,3 +1,4 @@
+import { buildContextBundle, formatContextForPrompt } from "./context-bundle.js";
 import type { ManagedState, ManagedTask, PhaseGateDefinition } from "./types.js";
 
 const roleSkillHints: Record<string, string[]> = {
@@ -25,7 +26,7 @@ export function skillsForOwner(owner: string): string[] {
   return ["wwh-governance", "agent-dispatch-protocol"];
 }
 
-export function buildTaskPrompt(task: ManagedTask): string {
+export function buildTaskPrompt(task: ManagedTask, state?: ManagedState): string {
   const skills = skillsForOwner(task.owner);
   const tier = task.modelTier ?? "(see model-tier-policy default for owner)";
 
@@ -84,6 +85,10 @@ export function buildTaskPrompt(task: ManagedTask): string {
     "Do not claim pass without fresh command output in react_evidence.act."
   );
 
+  if (state) {
+    lines.push("", formatContextForPrompt(buildContextBundle(state)));
+  }
+
   return lines.join("\n");
 }
 
@@ -115,6 +120,8 @@ export function buildGatePrompt(gate: PhaseGateDefinition, phaseTasks: ManagedTa
     "3. Verdict MUST be exactly one of: approved | approved_with_changes | rejected | needs_user",
     "4. Include rationale, checklist table, risks, and conditions if approved_with_changes.",
     "5. If needs_user, list specific decisions required from the user.",
+    "",
+    formatContextForPrompt(buildContextBundle(state)),
     "",
     "## Response Format",
     "Return status: done, summary, verdict, artifacts written, blockers."

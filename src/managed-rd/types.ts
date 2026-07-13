@@ -55,7 +55,15 @@ export interface ManagedTask {
   retryLimit: number;
   createdAt: string;
   updatedAt: string;
+  /** Increment round id, e.g. M2.5 */
+  iterationId?: string;
+  /** R1–R4 from change-and-rework.md */
+  reworkType?: ReworkType;
+  /** Source gate id or change id */
+  reworkSource?: string;
 }
+
+export type ReworkType = "R1" | "R2" | "R3" | "R4";
 
 export interface ManagedArtifact {
   id: string;
@@ -101,6 +109,25 @@ export interface ManagedDecision {
   rationale: string;
   owner: string;
   createdAt: string;
+  /** false when invalidated by rework */
+  active?: boolean;
+}
+
+export interface IterationRound {
+  id: string;
+  status: "planned" | "active" | "completed";
+  taskIds: string[];
+  gateIds: string[];
+  createdAt: string;
+}
+
+export interface ChangeImpactAssessment {
+  changeId: string;
+  reworkType: ReworkType;
+  gatesToReopen: string[];
+  taskIdsToReopen: string[];
+  needsUser?: boolean;
+  affectedArtifacts?: string[];
 }
 
 export type GateVerdict = "approved" | "approved_with_changes" | "rejected" | "needs_user";
@@ -116,7 +143,10 @@ export interface PipelineState {
   blockedReason?: string;
 }
 
+export const STATE_SCHEMA_VERSION = 2;
+
 export interface ManagedState {
+  schemaVersion?: number;
   project: {
     name: string;
     phase: ProjectPhase;
@@ -129,6 +159,10 @@ export interface ManagedState {
   risks: ManagedRisk[];
   decisions: ManagedDecision[];
   pipeline?: PipelineState;
+  /** M2.x incremental rounds */
+  iterations?: IterationRound[];
+  /** Gate verdict map including iteration gates (G6_M2_5, etc.) */
+  gateStatus?: Record<string, string>;
 }
 
 export interface PhaseGateDefinition {

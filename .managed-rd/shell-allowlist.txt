@@ -1,0 +1,5 @@
+# Shell allowlist (optional)
+# One substring per line; matching commands skip destructive/sensitive blocks.
+# Example:
+# npm test
+# docker compose up

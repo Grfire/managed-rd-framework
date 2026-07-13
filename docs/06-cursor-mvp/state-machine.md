@@ -55,6 +55,7 @@ fixed -> reopened
 
 ```json
 {
+  "schemaVersion": 2,
   "project": {
     "name": "",
     "phase": "initialized",
@@ -64,9 +65,17 @@ fixed -> reopened
   "artifacts": [],
   "runs": [],
   "risks": [],
-  "decisions": []
+  "decisions": [],
+  "pipeline": {
+    "status": "idle",
+    "iterationCount": 0
+  },
+  "iterations": [],
+  "gateStatus": {}
 }
 ```
+
+Gate definitions: `docs/00-governance/gate-registry.md`.
 
 ## 流转规则
 
