@@ -1,0 +1,15 @@
+---
+description: Engineering workflow for detailed design, implementation, review, testing, and release readiness.
+globs: "docs/04-engineering/**/*.md,docs/01-agents/engineering-group.md"
+alwaysApply: false
+---
+
+# Engineering Workflow
+
+- Engineering work follows `docs/01-agents/engineering-group.md`.
+- Do not start implementation before the detailed design workshop completes.
+- Detailed design must align frontend, backend, devops, test, and architecture decisions.
+- Database, API, frontend, backend, devops, and test plans must cross-reference requirement, feature, and design IDs.
+- Every implementation task must include test expectations and code review criteria.
+- Code review findings must be tracked by severity and status.
+- Release is blocked until G5, G6, and G7 in `docs/00-governance/review-gates.md` pass.

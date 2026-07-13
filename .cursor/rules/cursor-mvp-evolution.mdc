@@ -1,0 +1,14 @@
+---
+description: Keep Cursor MVP rules, skills, hooks, and SDK orchestration maintainable.
+globs: ".cursor/**/*.md,.cursor/**/*.mdc,docs/06-cursor-mvp/**/*.md"
+alwaysApply: false
+---
+
+# Cursor MVP Evolution
+
+- Keep `docs/06-cursor-mvp/` as the design source for Cursor execution assets.
+- Rules should enforce stable constraints. Skills should hold role workflows. Hooks should audit or gate runtime events. SDK code should orchestrate state and runs.
+- Prefer small files with one responsibility over large mixed-purpose rules or skills.
+- When changing a role workflow, update the project skill first, then update docs if the source design changed.
+- When adding an automation or hook, document the trigger, behavior, failure mode, and safety boundary.
+- Do not store secrets in rules, skills, docs, hooks, or state files.

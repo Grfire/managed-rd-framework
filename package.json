@@ -1,0 +1,37 @@
+{
+  "name": "ai_code",
+  "version": "1.0.0",
+  "description": "Managed R&D multi-agent orchestration framework",
+  "main": "index.js",
+  "directories": {
+    "doc": "docs"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "tsc -p tsconfig.build.json",
+    "rd:init": "npm run build --silent && node dist/managed-rd/orchestrator.js init",
+    "rd:status": "npm run build --silent && node dist/managed-rd/orchestrator.js status",
+    "rd:add-task": "npm run build --silent && node dist/managed-rd/orchestrator.js add-task",
+    "rd:run": "npm run build --silent && node dist/managed-rd/orchestrator.js run",
+    "rd:verify-execute": "npm run build --silent && node dist/managed-rd/orchestrator.js verify-execute",
+    "rd:intake": "npm run build --silent && node dist/managed-rd/orchestrator.js intake",
+    "rd:pipeline": "npm run build --silent && node dist/managed-rd/orchestrator.js pipeline",
+    "rd:new": "npm run build --silent && node dist/managed-rd/orchestrator.js new",
+    "rd:list": "npm run build --silent && node dist/managed-rd/orchestrator.js list",
+    "rd:use": "npm run build --silent && node dist/managed-rd/orchestrator.js use",
+    "rd:dashboard": "npm run build --silent && node dist/managed-rd/dashboard.js"
+  },
+  "_comment_rd_cli": "rd:* scripts are optional automation backend for PM agent batch runs; users control via Cursor chat per docs/06-cursor-mvp/cursor-session-control.md",
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "type": "commonjs",
+  "dependencies": {
+    "@cursor/sdk": "^1.0.18"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.1",
+    "tsx": "^4.22.4",
+    "typescript": "^6.0.3"
+  }
+}

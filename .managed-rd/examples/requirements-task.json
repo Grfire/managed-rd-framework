@@ -1,0 +1,31 @@
+{
+  "id": "TASK-REQ-001",
+  "title": "Analyze raw requirements for the managed R&D project",
+  "phase": "requirements",
+  "owner": "requirements-analyst",
+  "status": "ready",
+  "priority": "P1",
+  "dependencies": [],
+  "inputs": [
+    "docs/02-product/raw-requirements-template.md"
+  ],
+  "outputs": [
+    "docs/02-product/requirements-analysis.md"
+  ],
+  "acceptanceCriteria": [
+    "Each requirement has source, readable description, priority, state, and acceptance criteria.",
+    "Ambiguous or conflicting requirements are listed separately.",
+    "The output is ready for G1 requirements review."
+  ],
+  "constraints": [
+    "Do not delete unclear user requirements.",
+    "Mark unclear requirements as needs_clarification instead of inventing facts."
+  ],
+  "wwh": {
+    "what": "Convert raw project requirements into a structured requirements analysis document.",
+    "where": "Write the result to docs/02-product/requirements-analysis.md.",
+    "how": "Use docs/02-product/requirements-analysis-template.md and the requirements-analysis skill."
+  },
+  "retryCount": 0,
+  "retryLimit": 2
+}

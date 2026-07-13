@@ -1,0 +1,276 @@
+#!/usr/bin/env node
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { projectPath, resolveProjectRoot, setProjectRoot } from "./paths.js";
+import { loadConfig, loadState, nowIso } from "./state.js";
+import type { ManagedRun, ManagedState, ManagedTask } from "./types.js";
+
+interface LogEntry {
+  ts?: string;
+  event?: string;
+  [key: string]: unknown;
+}
+
+const PHASES = [
+  "initialized",
+  "requirements",
+  "product_design",
+  "architecture",
+  "detailed_design",
+  "engineering",
+  "testing",
+  "release",
+  "delivery",
+  "completed"
+];
+
+function readJsonl(filePath: string): LogEntry[] {
+  if (!existsSync(filePath)) return [];
+  return readFileSync(filePath, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .map((line) => JSON.parse(line) as LogEntry);
+}
+
+function loadHookLogs(): Record<string, LogEntry[]> {
+  const logsDir = projectPath(".managed-rd/logs");
+  if (!existsSync(logsDir)) return {};
+
+  const result: Record<string, LogEntry[]> = {};
+  for (const file of readdirSync(logsDir).filter((name) => name.endsWith(".jsonl"))) {
+    result[file.replace(".jsonl", "")] = readJsonl(resolve(logsDir, file));
+  }
+  return result;
+}
+
+function countBy<T>(items: T[], keyFn: (item: T) => string): Record<string, number> {
+  return items.reduce<Record<string, number>>((acc, item) => {
+    const key = keyFn(item);
+    acc[key] = (acc[key] ?? 0) + 1;
+    return acc;
+  }, {});
+}
+
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function statusClass(status: string): string {
+  const map: Record<string, string> = {
+    ready: "badge-ready",
+    in_progress: "badge-progress",
+    ready_for_review: "badge-review",
+    approved: "badge-approved",
+    done: "badge-done",
+    failed: "badge-error",
+    error: "badge-error",
+    blocked: "badge-error",
+    finished: "badge-done",
+    planned: "badge-ready"
+  };
+  return map[status] ?? "badge-default";
+}
+
+function renderPhaseBar(currentPhase: string): string {
+  const currentIndex = PHASES.indexOf(currentPhase as (typeof PHASES)[number]);
+  return PHASES.map((phase, index) => {
+    let cls = "phase-step";
+    if (index < currentIndex) cls += " phase-done";
+    else if (index === currentIndex) cls += " phase-current";
+    return `<div class="${cls}"><span>${phase}</span></div>`;
+  }).join("");
+}
+
+function renderTasks(tasks: ManagedTask[]): string {
+  if (tasks.length === 0) return "<p class=\"muted\">No tasks registered.</p>";
+  const rows = tasks
+    .map(
+      (task) => `<tr>
+        <td><code>${escapeHtml(task.id)}</code></td>
+        <td>${escapeHtml(task.title)}</td>
+        <td>${escapeHtml(task.phase)}</td>
+        <td>${escapeHtml(task.owner)}</td>
+        <td><span class="badge ${statusClass(task.status)}">${escapeHtml(task.status)}</span></td>
+        <td>${escapeHtml(task.priority)}</td>
+        <td>${task.retryCount}/${task.retryLimit}</td>
+      </tr>`
+    )
+    .join("");
+  return `<table><thead><tr><th>ID</th><th>Title</th><th>Phase</th><th>Owner</th><th>Status</th><th>Priority</th><th>Retries</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderRuns(runs: ManagedRun[]): string {
+  if (runs.length === 0) return "<p class=\"muted\">No runs recorded.</p>";
+  const sorted = [...runs].sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+  const rows = sorted
+    .map(
+      (run) => `<tr>
+        <td><code>${escapeHtml(run.id.slice(0, 18))}…</code></td>
+        <td>${escapeHtml(run.taskId)}</td>
+        <td>${escapeHtml(run.mode)}</td>
+        <td><span class="badge ${statusClass(run.status)}">${escapeHtml(run.status)}</span></td>
+        <td>${run.agentId ? `<code>${escapeHtml(run.agentId.slice(0, 12))}…</code>` : "—"}</td>
+        <td>${run.runId ? `<code>${escapeHtml(run.runId.slice(0, 12))}…</code>` : "—"}</td>
+        <td>${escapeHtml(run.startedAt)}</td>
+        <td>${run.error ? escapeHtml(run.error) : "—"}</td>
+      </tr>`
+    )
+    .join("");
+  return `<table><thead><tr><th>Run</th><th>Task</th><th>Mode</th><th>Status</th><th>Agent</th><th>SDK Run</th><th>Started</th><th>Error</th></tr></thead><tbody>${rows}</tbody></table>`;
+}
+
+function renderHookSummary(hookLogs: Record<string, LogEntry[]>): string {
+  const cards = Object.entries(hookLogs)
+    .map(([name, entries]) => {
+      const last = entries[entries.length - 1];
+      return `<div class="card"><h3>${escapeHtml(name)}</h3><p class="metric">${entries.length}</p><p class="muted">events · last ${escapeHtml(last?.ts ?? "n/a")}</p></div>`;
+    })
+    .join("");
+  return cards || "<p class=\"muted\">No hook logs found.</p>";
+}
+
+function renderReviewGates(state: ManagedState): string {
+  const g1Decision = state.decisions.find((d) => d.id === "DEC-G1-001")?.decision ?? "pending";
+  const gates = [
+    { id: "G1", name: "需求评审", status: g1Decision },
+    { id: "G2", name: "产品评审", status: "pending" },
+    { id: "G3", name: "技术选型评审", status: "pending" },
+    { id: "G4", name: "架构评审", status: "pending" },
+    { id: "G5", name: "详细设计评审", status: "pending" },
+    { id: "G6", name: "Code Review", status: "pending" },
+    { id: "G7", name: "测试放行", status: "pending" },
+    { id: "G8", name: "Release 与交付", status: "pending" }
+  ];
+
+  return gates
+    .map(
+      (gate) => `<div class="gate"><span class="gate-id">${gate.id}</span><span>${gate.name}</span><span class="badge ${statusClass(gate.status === "pending" ? "ready" : gate.status === "approved_with_changes" ? "ready_for_review" : "done")}">${gate.status}</span></div>`
+    )
+    .join("");
+}
+
+function buildDashboardHtml(state: ManagedState, hookLogs: Record<string, LogEntry[]>): string {
+  const taskCounts = countBy(state.tasks, (t) => t.status);
+  const runCounts = countBy(state.runs, (r) => r.status);
+  const generatedAt = nowIso();
+
+  return `<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Managed R&D Dashboard</title>
+  <style>
+    :root { --bg:#0f1419; --panel:#1a2332; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --border:#30363d; --ok:#3fb950; --warn:#d29922; --err:#f85149; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    header { padding:24px 32px; border-bottom:1px solid var(--border); background:linear-gradient(180deg,#161b22,#0f1419); }
+    h1 { margin:0 0 8px; font-size:1.5rem; }
+    .subtitle { color:var(--muted); font-size:0.9rem; }
+    main { padding:24px 32px 48px; max-width:1400px; margin:0 auto; }
+    section { margin-bottom:32px; }
+    h2 { font-size:1.1rem; margin:0 0 16px; color:var(--accent); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:16px; }
+    .card h3 { margin:0 0 8px; font-size:0.85rem; color:var(--muted); font-weight:500; }
+    .metric { font-size:2rem; font-weight:600; margin:0; }
+    .phase-bar { display:flex; flex-wrap:wrap; gap:8px; }
+    .phase-step { padding:6px 10px; border-radius:6px; background:var(--panel); border:1px solid var(--border); font-size:0.75rem; color:var(--muted); }
+    .phase-done { border-color:var(--ok); color:var(--ok); }
+    .phase-current { border-color:var(--accent); color:var(--accent); background:#1f2937; }
+    table { width:100%; border-collapse:collapse; font-size:0.85rem; background:var(--panel); border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+    th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--border); }
+    th { background:#21262d; color:var(--muted); font-weight:600; }
+    tr:last-child td { border-bottom:none; }
+    code { font-size:0.8rem; color:#79c0ff; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:0.75rem; font-weight:600; }
+    .badge-ready { background:#1f3d2a; color:var(--ok); }
+    .badge-progress { background:#1a3050; color:var(--accent); }
+    .badge-review { background:#3d2e1f; color:var(--warn); }
+    .badge-approved, .badge-done, .badge-finished { background:#1f3d2a; color:var(--ok); }
+    .badge-error, .badge-failed { background:#3d1f1f; color:var(--err); }
+    .badge-default { background:#30363d; color:var(--muted); }
+    .gates { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+    .gate { display:flex; align-items:center; gap:12px; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:12px 16px; }
+    .gate-id { font-weight:700; color:var(--accent); min-width:28px; }
+    .muted { color:var(--muted); font-size:0.85rem; }
+    footer { padding:16px 32px; border-top:1px solid var(--border); color:var(--muted); font-size:0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>${escapeHtml(state.project.name)}</h1>
+    <p class="subtitle">Managed R&D Status Dashboard · phase <strong>${escapeHtml(state.project.phase)}</strong> · v${escapeHtml(state.project.version)} · updated ${escapeHtml(state.project.updatedAt)}</p>
+  </header>
+  <main>
+    <section>
+      <h2>Lifecycle Phase</h2>
+      <div class="phase-bar">${renderPhaseBar(state.project.phase)}</div>
+    </section>
+
+    <section>
+      <h2>Summary</h2>
+      <div class="grid">
+        <div class="card"><h3>Tasks</h3><p class="metric">${state.tasks.length}</p><p class="muted">${Object.entries(taskCounts).map(([k,v]) => `${k}: ${v}`).join(" · ") || "none"}</p></div>
+        <div class="card"><h3>Runs</h3><p class="metric">${state.runs.length}</p><p class="muted">${Object.entries(runCounts).map(([k,v]) => `${k}: ${v}`).join(" · ") || "none"}</p></div>
+        <div class="card"><h3>Artifacts</h3><p class="metric">${state.artifacts.length}</p></div>
+        <div class="card"><h3>Risks</h3><p class="metric">${state.risks.length}</p></div>
+        <div class="card"><h3>Decisions</h3><p class="metric">${state.decisions.length}</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Review Gates</h2>
+      <div class="gates">${renderReviewGates(state)}</div>
+    </section>
+
+    <section>
+      <h2>Tasks</h2>
+      ${renderTasks(state.tasks)}
+    </section>
+
+    <section>
+      <h2>Runs</h2>
+      ${renderRuns(state.runs)}
+    </section>
+
+    <section>
+      <h2>Hook Audit Logs</h2>
+      <div class="grid">${renderHookSummary(hookLogs)}</div>
+    </section>
+  </main>
+  <footer>Generated at ${escapeHtml(generatedAt)} · Regenerate with <code>npm run rd:dashboard</code></footer>
+</body>
+</html>`;
+}
+
+function parseDashboardArgs(argv: string[]): { project?: string; dir?: string } {
+  const options: { project?: string; dir?: string } = {};
+  for (let i = 0; i < argv.length; i += 1) {
+    if (argv[i] === "--project" && argv[i + 1]) options.project = argv[i + 1];
+    if (argv[i] === "--dir" && argv[i + 1]) options.dir = argv[i + 1];
+  }
+  return options;
+}
+
+function main(): void {
+  const cli = parseDashboardArgs(process.argv.slice(2));
+  setProjectRoot(resolveProjectRoot(cli));
+  const config = loadConfig();
+  const state = loadState(config);
+  const hookLogs = loadHookLogs();
+  const html = buildDashboardHtml(state, hookLogs);
+
+  const outDir = projectPath(".managed-rd/dashboard");
+  const outPath = resolve(outDir, "index.html");
+  mkdirSync(outDir, { recursive: true });
+  writeFileSync(outPath, html);
+
+  console.log(`Dashboard written to ${outPath}`);
+}
+
+main();

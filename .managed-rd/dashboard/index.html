@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Managed R&D Dashboard</title>
+  <style>
+    :root { --bg:#0f1419; --panel:#1a2332; --text:#e6edf3; --muted:#8b949e; --accent:#58a6ff; --border:#30363d; --ok:#3fb950; --warn:#d29922; --err:#f85149; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family: ui-sans-serif, system-ui, -apple-system, sans-serif; background:var(--bg); color:var(--text); line-height:1.5; }
+    header { padding:24px 32px; border-bottom:1px solid var(--border); background:linear-gradient(180deg,#161b22,#0f1419); }
+    h1 { margin:0 0 8px; font-size:1.5rem; }
+    .subtitle { color:var(--muted); font-size:0.9rem; }
+    main { padding:24px 32px 48px; max-width:1400px; margin:0 auto; }
+    section { margin-bottom:32px; }
+    h2 { font-size:1.1rem; margin:0 0 16px; color:var(--accent); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:16px; }
+    .card { background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:16px; }
+    .card h3 { margin:0 0 8px; font-size:0.85rem; color:var(--muted); font-weight:500; }
+    .metric { font-size:2rem; font-weight:600; margin:0; }
+    .phase-bar { display:flex; flex-wrap:wrap; gap:8px; }
+    .phase-step { padding:6px 10px; border-radius:6px; background:var(--panel); border:1px solid var(--border); font-size:0.75rem; color:var(--muted); }
+    .phase-done { border-color:var(--ok); color:var(--ok); }
+    .phase-current { border-color:var(--accent); color:var(--accent); background:#1f2937; }
+    table { width:100%; border-collapse:collapse; font-size:0.85rem; background:var(--panel); border:1px solid var(--border); border-radius:8px; overflow:hidden; }
+    th, td { padding:10px 12px; text-align:left; border-bottom:1px solid var(--border); }
+    th { background:#21262d; color:var(--muted); font-weight:600; }
+    tr:last-child td { border-bottom:none; }
+    code { font-size:0.8rem; color:#79c0ff; }
+    .badge { display:inline-block; padding:2px 8px; border-radius:999px; font-size:0.75rem; font-weight:600; }
+    .badge-ready { background:#1f3d2a; color:var(--ok); }
+    .badge-progress { background:#1a3050; color:var(--accent); }
+    .badge-review { background:#3d2e1f; color:var(--warn); }
+    .badge-approved, .badge-done, .badge-finished { background:#1f3d2a; color:var(--ok); }
+    .badge-error, .badge-failed { background:#3d1f1f; color:var(--err); }
+    .badge-default { background:#30363d; color:var(--muted); }
+    .gates { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:12px; }
+    .gate { display:flex; align-items:center; gap:12px; background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:12px 16px; }
+    .gate-id { font-weight:700; color:var(--accent); min-width:28px; }
+    .muted { color:var(--muted); font-size:0.85rem; }
+    footer { padding:16px 32px; border-top:1px solid var(--border); color:var(--muted); font-size:0.8rem; }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Managed R&amp;D Project</h1>
+    <p class="subtitle">Managed R&D Status Dashboard · phase <strong>product_design</strong> · v0.1.0 · updated 2026-07-01T06:00:00.000Z</p>
+  </header>
+  <main>
+    <section>
+      <h2>Lifecycle Phase</h2>
+      <div class="phase-bar"><div class="phase-step phase-done"><span>initialized</span></div><div class="phase-step phase-done"><span>requirements</span></div><div class="phase-step phase-current"><span>product_design</span></div><div class="phase-step"><span>architecture</span></div><div class="phase-step"><span>detailed_design</span></div><div class="phase-step"><span>engineering</span></div><div class="phase-step"><span>testing</span></div><div class="phase-step"><span>release</span></div><div class="phase-step"><span>delivery</span></div><div class="phase-step"><span>completed</span></div></div>
+    </section>
+
+    <section>
+      <h2>Summary</h2>
+      <div class="grid">
+        <div class="card"><h3>Tasks</h3><p class="metric">1</p><p class="muted">done: 1</p></div>
+        <div class="card"><h3>Runs</h3><p class="metric">5</p><p class="muted">planned: 3 · error: 1 · finished: 1</p></div>
+        <div class="card"><h3>Artifacts</h3><p class="metric">3</p></div>
+        <div class="card"><h3>Risks</h3><p class="metric">2</p></div>
+        <div class="card"><h3>Decisions</h3><p class="metric">1</p></div>
+      </div>
+    </section>
+
+    <section>
+      <h2>Review Gates</h2>
+      <div class="gates"><div class="gate"><span class="gate-id">G1</span><span>需求评审</span><span class="badge badge-review">approved_with_changes</span></div><div class="gate"><span class="gate-id">G2</span><span>产品评审</span><span class="badge badge-ready">pending</span></div><div class="gate"><span class="gate-id">G3</span><span>技术选型评审</span><span class="badge badge-ready">pending</span></div><div class="gate"><span class="gate-id">G4</span><span>架构评审</span><span class="badge badge-ready">pending</span></div><div class="gate"><span class="gate-id">G5</span><span>详细设计评审</span><span class="badge badge-ready">pending</span></div><div class="gate"><span class="gate-id">G6</span><span>Code Review</span><span class="badge badge-ready">pending</span></div><div class="gate"><span class="gate-id">G7</span><span>测试放行</span><span class="badge badge-ready">pending</span></div><div class="gate"><span class="gate-id">G8</span><span>Release 与交付</span><span class="badge badge-ready">pending</span></div></div>
+    </section>
+
+    <section>
+      <h2>Tasks</h2>
+      <table><thead><tr><th>ID</th><th>Title</th><th>Phase</th><th>Owner</th><th>Status</th><th>Priority</th><th>Retries</th></tr></thead><tbody><tr>
+        <td><code>TASK-REQ-001</code></td>
+        <td>Analyze raw requirements for the managed R&amp;D project</td>
+        <td>requirements</td>
+        <td>requirements-analyst</td>
+        <td><span class="badge badge-done">done</span></td>
+        <td>P1</td>
+        <td>0/2</td>
+      </tr></tbody></table>
+    </section>
+
+    <section>
+      <h2>Runs</h2>
+      <table><thead><tr><th>Run</th><th>Task</th><th>Mode</th><th>Status</th><th>Agent</th><th>SDK Run</th><th>Started</th><th>Error</th></tr></thead><tbody><tr>
+        <td><code>run-9784198f-efb7-…</code></td>
+        <td>TASK-REQ-001</td>
+        <td>execute</td>
+        <td><span class="badge badge-done">finished</span></td>
+        <td><code>agent-604e4c…</code></td>
+        <td><code>run-bbd5a731…</code></td>
+        <td>2026-07-01T05:36:48.357Z</td>
+        <td>—</td>
+      </tr><tr>
+        <td><code>run-5d618ec1-a807-…</code></td>
+        <td>TASK-REQ-001</td>
+        <td>dry-run</td>
+        <td><span class="badge badge-ready">planned</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>2026-07-01T05:35:31.157Z</td>
+        <td>—</td>
+      </tr><tr>
+        <td><code>run-b3350210-a1b0-…</code></td>
+        <td>TASK-REQ-001</td>
+        <td>execute</td>
+        <td><span class="badge badge-error">error</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>2026-07-01T03:48:43.658Z</td>
+        <td>CURSOR_API_KEY is required for --execute mode.</td>
+      </tr><tr>
+        <td><code>run-ba3f16a6-5fce-…</code></td>
+        <td>TASK-REQ-001</td>
+        <td>dry-run</td>
+        <td><span class="badge badge-ready">planned</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>2026-07-01T03:44:52.986Z</td>
+        <td>—</td>
+      </tr><tr>
+        <td><code>run-e45defcd-8c65-…</code></td>
+        <td>TASK-REQ-001</td>
+        <td>dry-run</td>
+        <td><span class="badge badge-ready">planned</span></td>
+        <td>—</td>
+        <td>—</td>
+        <td>2026-07-01T03:44:08.585Z</td>
+        <td>—</td>
+      </tr></tbody></table>
+    </section>
+
+    <section>
+      <h2>Hook Audit Logs</h2>
+      <div class="grid"><div class="card"><h3>file-edits</h3><p class="metric">40</p><p class="muted">events · last 2026-07-01T05:42:03.535Z</p></div><div class="card"><h3>session-stop</h3><p class="metric">10</p><p class="muted">events · last 2026-07-01T05:38:41.592Z</p></div><div class="card"><h3>shell-guard</h3><p class="metric">23</p><p class="muted">events · last 2026-07-01T05:42:03.885Z</p></div><div class="card"><h3>shell-results</h3><p class="metric">21</p><p class="muted">events · last 2026-07-01T05:41:52.325Z</p></div><div class="card"><h3>subagent-start</h3><p class="metric">1</p><p class="muted">events · last 2026-07-01T03:36:13.895Z</p></div><div class="card"><h3>subagent-stop</h3><p class="metric">1</p><p class="muted">events · last 2026-07-01T03:36:14.047Z</p></div></div>
+    </section>
+  </main>
+  <footer>Generated at 2026-07-01T05:42:05.098Z · Regenerate with <code>npm run rd:dashboard</code></footer>
+</body>
+</html>

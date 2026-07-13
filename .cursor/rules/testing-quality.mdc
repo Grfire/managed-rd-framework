@@ -1,0 +1,20 @@
+---
+description: Testing quality rules for self-challenge, coverage, regression, and bug severity.
+alwaysApply: true
+---
+
+# Testing Quality
+
+- Testing follows `docs/templates/engineering/test-plan-template.md`.
+- Testing is always split into two layers:
+  - **Code-level tests**: unit tests, service/API tests, regression tests, build/type checks.
+  - **Product tests**: testing-agent builds user-facing test cases and verifies expected behavior in the browser.
+- Do not treat passing unit tests as product acceptance. Browser product testing is required for user-visible flows, including pages, forms, uploads, drag/drop, generation, export, auth, and navigation.
+- The test agent must challenge its own coverage before declaring readiness.
+- Test plans must include success paths, failure paths, boundary values, permissions, repeated actions, and regression cases.
+- Bugs must use severity S0/S1/S2/S3 from `docs/templates/engineering/bug-report-template.md`.
+- Bug fix and change requests follow `docs/00-governance/change-and-rework.md`; PM uses `change-impact-rework` before rework.
+- S0 and S1 bugs block release until verified closed.
+- S2 bugs require project manager approval to defer.
+- Every fixed bug must add or update at least one regression test case.
+- G7 release readiness requires both automated code-level verification evidence and browser product-test evidence for P0/P1 flows.

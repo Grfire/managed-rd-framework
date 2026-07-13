@@ -1,0 +1,37 @@
+{
+  "model": "composer-2.5",
+  "modelTiers": {
+    "S": "claude-sonnet-5-thinking-high",
+    "M": "composer-2.5",
+    "L": "composer-2.5-fast"
+  },
+  "defaultTierByOwner": {
+    "project-manager": "S",
+    "requirements-analyst": "L",
+    "product-planner": "M",
+    "prototype-designer": "M",
+    "architect": "S",
+    "frontend": "M",
+    "backend": "M",
+    "devops": "M",
+    "testing": "S",
+    "delivery": "L"
+  },
+  "gateModelTier": {
+    "G1": "S",
+    "G2": "S",
+    "G3": "S",
+    "G4": "S",
+    "G5": "S",
+    "G6": "S",
+    "G7": "S",
+    "G8": "S"
+  },
+  "requireReactEvidence": true,
+  "runtime": "local",
+  "maxConcurrentTasks": 2,
+  "statePath": ".managed-rd/state.json",
+  "logsDir": ".managed-rd/runs",
+  "pipelineMaxIterations": 100,
+  "autoGateOnExecute": true
+}

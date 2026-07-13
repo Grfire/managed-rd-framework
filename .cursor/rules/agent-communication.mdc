@@ -1,0 +1,13 @@
+---
+description: Require structured task requests and responses for managed R&D agents.
+alwaysApply: true
+---
+
+# Agent Communication Protocol
+
+- Use `docs/01-agents/agent-communication-protocol.md` for delegated work.
+- A task request must include `task_id`, source agent, target agent, phase, WWH, inputs, outputs, acceptance criteria, and constraints.
+- A task response must include status, summary, artifacts, risks, blockers, and next recommendations.
+- Valid task statuses are defined in `docs/06-cursor-mvp/state-machine.md`.
+- Subagents must not assume access to parent conversation context. Include all required context in the task prompt.
+- When results conflict across agents, the project manager agent records the conflict and routes it to the relevant review gate.

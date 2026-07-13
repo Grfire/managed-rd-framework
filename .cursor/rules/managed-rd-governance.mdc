@@ -1,0 +1,15 @@
+---
+description: Enforce the managed R&D WWH operating model and phase gates.
+alwaysApply: true
+---
+
+# Managed R&D Governance
+
+- Treat `docs/` as the source of truth. Update source docs before changing executable Cursor rules or skills.
+- Every non-trivial task must use WWH: What, Where, How. Follow `docs/00-governance/WWH.md`.
+- The project manager agent owns phase planning, task delegation, risk tracking, and review gates.
+- **Users control the framework through Cursor chat with the PM agent**, not through CLI. See `docs/06-cursor-mvp/cursor-session-control.md`.
+- Do not skip lifecycle phases from `docs/00-governance/lifecycle.md` unless the user explicitly approves a scope reduction.
+- Do not use an unapproved artifact as downstream input. Artifacts must pass the relevant gate in `docs/00-governance/review-gates.md`.
+- Keep decisions traceable to requirements, design, tests, release artifacts, or delivery documents.
+- If a task is blocked, state who must decide, what input is missing, and what phase is affected.

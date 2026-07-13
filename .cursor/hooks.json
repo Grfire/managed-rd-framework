@@ -1,0 +1,49 @@
+{
+  "version": 1,
+  "hooks": {
+    "subagentStart": [
+      {
+        "command": "node .cursor/hooks/validate-subagent-task.js",
+        "timeout": 10,
+        "failClosed": false
+      }
+    ],
+    "subagentStop": [
+      {
+        "command": "node .cursor/hooks/record-subagent-result.js",
+        "timeout": 10,
+        "failClosed": false,
+        "loop_limit": 1
+      }
+    ],
+    "beforeShellExecution": [
+      {
+        "command": "node .cursor/hooks/guard-shell-command.js",
+        "timeout": 10,
+        "failClosed": false
+      }
+    ],
+    "afterShellExecution": [
+      {
+        "command": "node .cursor/hooks/record-command-result.js",
+        "timeout": 10,
+        "failClosed": false
+      }
+    ],
+    "afterFileEdit": [
+      {
+        "command": "node .cursor/hooks/check-artifact-consistency.js",
+        "timeout": 10,
+        "failClosed": false
+      }
+    ],
+    "stop": [
+      {
+        "command": "node .cursor/hooks/session-summary.js",
+        "timeout": 10,
+        "failClosed": false,
+        "loop_limit": 1
+      }
+    ]
+  }
+}

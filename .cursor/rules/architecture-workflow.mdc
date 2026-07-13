@@ -1,0 +1,16 @@
+---
+description: Architecture workflow for technical selection, architecture design, diagrams, and planning.
+globs: "docs/03-architecture/**/*.md,docs/01-agents/architecture-group.md"
+alwaysApply: false
+---
+
+# Architecture Workflow
+
+- Architecture work follows `docs/01-agents/architecture-group.md`.
+- Technical selection must compare at least two viable options and explain tradeoffs.
+- Complete middleware/infrastructure selection (`middleware-infrastructure-review`) before final architecture design.
+- Run the selection through self-review, engineering feasibility review, test and operations risk review, then project manager decision.
+- Architecture design must cover module boundaries, data flow, security, performance, observability, deployment topology, and risks.
+- Architecture diagrams must be indexed in the project artifact `docs/03-architecture/diagram-index.md` (include the **服务组件注册** section for arch-view).
+- Development plans and Gantt charts must reflect product roadmap dependencies and review/test buffers.
+- Architecture artifacts must pass G3 and G4 in `docs/00-governance/review-gates.md` before detailed design starts.

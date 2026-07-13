@@ -1,0 +1,15 @@
+---
+description: Product group workflow for requirements, PRD, roadmap, and prototype artifacts.
+globs: "docs/02-product/**/*.md,docs/01-agents/product-group.md"
+alwaysApply: false
+---
+
+# Product Workflow
+
+- Product work follows `docs/01-agents/product-group.md`.
+- Raw requirements must be preserved before analysis. Do not delete unclear user needs; mark them as ambiguous, conflicting, or needing clarification.
+- Requirements analysis must map each requirement to source, readable description, priority, state, and acceptance criteria.
+- PRD content must trace back to requirement IDs and include goals, non-goals, user flows, feature scope, data, permissions, and acceptance criteria.
+- Roadmaps must order work by business value, dependency, risk, and delivery cost.
+- Prototype specs must map pages to features and include main flow, empty state, error state, permissions, and interactions.
+- Product artifacts must pass G1 and G2 in `docs/00-governance/review-gates.md` before architecture work starts.

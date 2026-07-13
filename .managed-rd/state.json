@@ -1,0 +1,727 @@
+{
+  "project": {
+    "name": "Knowledge Base MVP",
+    "phase": "product_design",
+    "version": "0.1.0",
+    "updatedAt": "2026-07-01T05:52:09.601Z"
+  },
+  "tasks": [
+    {
+      "id": "TASK-REQ-001",
+      "title": "Analyze raw requirements",
+      "phase": "requirements",
+      "owner": "requirements-analyst",
+      "status": "done",
+      "priority": "P0",
+      "dependencies": [],
+      "inputs": [
+        "docs/02-product/raw-requirements.md"
+      ],
+      "outputs": [
+        "docs/02-product/requirements-analysis.md"
+      ],
+      "acceptanceCriteria": [
+        "Each requirement has source, description, priority, state, and acceptance criteria.",
+        "Ambiguous or conflicting requirements are listed separately.",
+        "Output is ready for G1 requirements review."
+      ],
+      "constraints": [
+        "Do not delete unclear user requirements.",
+        "Mark unclear items as needs_clarification instead of inventing facts."
+      ],
+      "wwh": {
+        "what": "Convert raw requirements for Knowledge Base MVP into a structured requirements analysis document.",
+        "where": "Write to docs/02-product/requirements-analysis.md.",
+        "how": "Use docs/02-product/requirements-analysis-template.md and requirements-analysis skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:09.599Z"
+    },
+    {
+      "id": "TASK-PRD-001",
+      "title": "Write product requirements document (PRD)",
+      "phase": "product_design",
+      "owner": "product-planner",
+      "status": "ready_for_review",
+      "priority": "P0",
+      "dependencies": [
+        "TASK-REQ-001"
+      ],
+      "inputs": [
+        "docs/02-product/requirements-analysis.md"
+      ],
+      "outputs": [
+        "docs/02-product/prd.md"
+      ],
+      "acceptanceCriteria": [
+        "PRD covers core requirements with priorities and acceptance criteria.",
+        "Non-goals and assumptions are documented.",
+        "Ready for G2 product review."
+      ],
+      "constraints": [
+        "Trace every feature to a requirement ID."
+      ],
+      "wwh": {
+        "what": "Produce a PRD for Knowledge Base MVP from approved requirements.",
+        "where": "Write to docs/02-product/prd.md.",
+        "how": "Use docs/02-product/prd-template.md and product-planning skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:09.600Z"
+    },
+    {
+      "id": "TASK-ROADMAP-001",
+      "title": "Write product roadmap and milestones",
+      "phase": "product_design",
+      "owner": "product-planner",
+      "status": "ready_for_review",
+      "priority": "P1",
+      "dependencies": [
+        "TASK-REQ-001"
+      ],
+      "inputs": [
+        "docs/02-product/prd.md",
+        "docs/02-product/requirements-analysis.md"
+      ],
+      "outputs": [
+        "docs/02-product/roadmap.md"
+      ],
+      "acceptanceCriteria": [
+        "Milestones map to PRD features with dates or phases.",
+        "Dependencies and risks are noted.",
+        "Ready for G2 product review."
+      ],
+      "constraints": [
+        "Align scope with PRD non-goals."
+      ],
+      "wwh": {
+        "what": "Create a roadmap for Knowledge Base MVP.",
+        "where": "Write to docs/02-product/roadmap.md.",
+        "how": "Use docs/02-product/roadmap-template.md and product-planning skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:09.600Z"
+    },
+    {
+      "id": "TASK-PROTO-001",
+      "title": "Write prototype specification",
+      "phase": "product_design",
+      "owner": "prototype-designer",
+      "status": "ready_for_review",
+      "priority": "P1",
+      "dependencies": [
+        "TASK-REQ-001"
+      ],
+      "inputs": [
+        "docs/02-product/prd.md"
+      ],
+      "outputs": [
+        "docs/02-product/prototype-spec.md"
+      ],
+      "acceptanceCriteria": [
+        "Key user flows and page map are documented.",
+        "UI states and edge cases are covered.",
+        "Ready for G2 product review."
+      ],
+      "constraints": [
+        "Do not expand scope beyond PRD."
+      ],
+      "wwh": {
+        "what": "Define prototype specification for Knowledge Base MVP.",
+        "where": "Write to docs/02-product/prototype-spec.md.",
+        "how": "Use docs/02-product/prototype-spec-template.md and prototype-design skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:09.601Z"
+    },
+    {
+      "id": "TASK-TECH-001",
+      "title": "Technical selection review",
+      "phase": "architecture",
+      "owner": "architect",
+      "status": "draft",
+      "priority": "P0",
+      "dependencies": [
+        "TASK-PRD-001",
+        "TASK-ROADMAP-001",
+        "TASK-PROTO-001"
+      ],
+      "inputs": [
+        "docs/02-product/prd.md",
+        "docs/02-product/roadmap.md",
+        "docs/02-product/prototype-spec.md"
+      ],
+      "outputs": [
+        "docs/03-architecture/tech-selection.md"
+      ],
+      "acceptanceCriteria": [
+        "At least two options compared with rationale.",
+        "Risks and trade-offs documented.",
+        "Ready for G3 tech selection review."
+      ],
+      "constraints": [
+        "Fit team size and delivery timeline from roadmap."
+      ],
+      "wwh": {
+        "what": "Perform technical selection for Knowledge Base MVP.",
+        "where": "Write to docs/03-architecture/tech-selection.md.",
+        "how": "Use docs/03-architecture/tech-selection-template.md and tech-selection-review skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-ARCH-001",
+      "title": "Architecture design",
+      "phase": "architecture",
+      "owner": "architect",
+      "status": "draft",
+      "priority": "P0",
+      "dependencies": [
+        "TASK-TECH-001"
+      ],
+      "inputs": [
+        "docs/03-architecture/tech-selection.md",
+        "docs/02-product/prd.md"
+      ],
+      "outputs": [
+        "docs/03-architecture/architecture-design.md",
+        "docs/03-architecture/diagram-index.md"
+      ],
+      "acceptanceCriteria": [
+        "Module boundaries and data flows are clear.",
+        "Security, performance, and observability addressed.",
+        "Ready for G4 architecture review."
+      ],
+      "constraints": [
+        "Align with selected tech stack."
+      ],
+      "wwh": {
+        "what": "Design system architecture for Knowledge Base MVP.",
+        "where": "Write to docs/03-architecture/architecture-design.md and diagram-index.md.",
+        "how": "Use docs/03-architecture/architecture-design-template.md and architecture-design skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-PLAN-001",
+      "title": "Development plan and Gantt",
+      "phase": "architecture",
+      "owner": "architect",
+      "status": "draft",
+      "priority": "P1",
+      "dependencies": [
+        "TASK-ARCH-001"
+      ],
+      "inputs": [
+        "docs/03-architecture/architecture-design.md",
+        "docs/02-product/roadmap.md"
+      ],
+      "outputs": [
+        "docs/03-architecture/development-plan.md",
+        "docs/03-architecture/gantt.md"
+      ],
+      "acceptanceCriteria": [
+        "Workstreams map to architecture modules.",
+        "Schedule aligns with roadmap milestones.",
+        "Ready for G4 architecture review."
+      ],
+      "constraints": [
+        "Include testing and release workstreams."
+      ],
+      "wwh": {
+        "what": "Create development plan and schedule for Knowledge Base MVP.",
+        "where": "Write to docs/03-architecture/development-plan.md and gantt.md.",
+        "how": "Use development-plan and gantt templates with architecture-design skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-DD-DB",
+      "title": "Database detailed design",
+      "phase": "detailed_design",
+      "owner": "backend",
+      "status": "draft",
+      "priority": "P1",
+      "dependencies": [
+        "TASK-PLAN-001"
+      ],
+      "inputs": [
+        "docs/03-architecture/architecture-design.md"
+      ],
+      "outputs": [
+        "docs/04-engineering/database-design.md"
+      ],
+      "acceptanceCriteria": [
+        "Schema, indexes, and migrations documented.",
+        "Ready for G5 detailed design review."
+      ],
+      "constraints": [
+        "Match architecture data model."
+      ],
+      "wwh": {
+        "what": "Design database schema for Knowledge Base MVP.",
+        "where": "Write to docs/04-engineering/database-design.md.",
+        "how": "Use docs/04-engineering/database-design-template.md and detailed-design-workshop skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-DD-API",
+      "title": "API detailed design",
+      "phase": "detailed_design",
+      "owner": "backend",
+      "status": "draft",
+      "priority": "P1",
+      "dependencies": [
+        "TASK-PLAN-001"
+      ],
+      "inputs": [
+        "docs/03-architecture/architecture-design.md",
+        "docs/02-product/prd.md"
+      ],
+      "outputs": [
+        "docs/04-engineering/api-design.md"
+      ],
+      "acceptanceCriteria": [
+        "Endpoints, payloads, errors, and auth documented.",
+        "Ready for G5 review."
+      ],
+      "constraints": [
+        "Consistent with architecture modules."
+      ],
+      "wwh": {
+        "what": "Design REST/GraphQL API for Knowledge Base MVP.",
+        "where": "Write to docs/04-engineering/api-design.md.",
+        "how": "Use docs/04-engineering/api-design-template.md and detailed-design-workshop skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-DD-FE",
+      "title": "Frontend detailed design",
+      "phase": "detailed_design",
+      "owner": "frontend",
+      "status": "draft",
+      "priority": "P1",
+      "dependencies": [
+        "TASK-PLAN-001"
+      ],
+      "inputs": [
+        "docs/02-product/prototype-spec.md",
+        "docs/04-engineering/api-design.md"
+      ],
+      "outputs": [
+        "docs/04-engineering/frontend-plan.md"
+      ],
+      "acceptanceCriteria": [
+        "Pages, components, state, and API integration documented.",
+        "Ready for G5 review."
+      ],
+      "constraints": [
+        "Follow prototype spec scope."
+      ],
+      "wwh": {
+        "what": "Design frontend implementation plan for Knowledge Base MVP.",
+        "where": "Write to docs/04-engineering/frontend-plan.md.",
+        "how": "Use docs/04-engineering/frontend-plan-template.md and engineering-execution skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-DD-BE",
+      "title": "Backend detailed design",
+      "phase": "detailed_design",
+      "owner": "backend",
+      "status": "draft",
+      "priority": "P1",
+      "dependencies": [
+        "TASK-DD-DB",
+        "TASK-DD-API"
+      ],
+      "inputs": [
+        "docs/04-engineering/database-design.md",
+        "docs/04-engineering/api-design.md"
+      ],
+      "outputs": [
+        "docs/04-engineering/backend-plan.md"
+      ],
+      "acceptanceCriteria": [
+        "Services, modules, and integration points documented.",
+        "Ready for G5 review."
+      ],
+      "constraints": [
+        "Align with API and database designs."
+      ],
+      "wwh": {
+        "what": "Design backend implementation plan for Knowledge Base MVP.",
+        "where": "Write to docs/04-engineering/backend-plan.md.",
+        "how": "Use docs/04-engineering/backend-plan-template.md and engineering-execution skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-DD-TEST",
+      "title": "Test plan",
+      "phase": "detailed_design",
+      "owner": "testing",
+      "status": "draft",
+      "priority": "P1",
+      "dependencies": [
+        "TASK-DD-FE",
+        "TASK-DD-BE"
+      ],
+      "inputs": [
+        "docs/02-product/prd.md",
+        "docs/04-engineering/frontend-plan.md",
+        "docs/04-engineering/backend-plan.md"
+      ],
+      "outputs": [
+        "docs/04-engineering/test-plan.md"
+      ],
+      "acceptanceCriteria": [
+        "Critical paths and edge cases covered.",
+        "Self-challenge scenarios included.",
+        "Ready for G5 review."
+      ],
+      "constraints": [
+        "Include regression strategy."
+      ],
+      "wwh": {
+        "what": "Create test plan for Knowledge Base MVP.",
+        "where": "Write to docs/04-engineering/test-plan.md.",
+        "how": "Use docs/04-engineering/test-plan-template.md and test-self-challenge skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-DD-OPS",
+      "title": "DevOps and release plan",
+      "phase": "detailed_design",
+      "owner": "devops",
+      "status": "draft",
+      "priority": "P1",
+      "dependencies": [
+        "TASK-ARCH-001"
+      ],
+      "inputs": [
+        "docs/03-architecture/architecture-design.md"
+      ],
+      "outputs": [
+        "docs/04-engineering/devops-plan.md",
+        "docs/04-engineering/release-plan.md"
+      ],
+      "acceptanceCriteria": [
+        "CI/CD, environments, and release steps documented.",
+        "Ready for G5 review."
+      ],
+      "constraints": [
+        "Support docker-compose local run."
+      ],
+      "wwh": {
+        "what": "Define DevOps and release approach for Knowledge Base MVP.",
+        "where": "Write to docs/04-engineering/devops-plan.md and release-plan.md.",
+        "how": "Use devops-plan and release-plan templates with release-packaging skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-ENG-BE",
+      "title": "Implement backend",
+      "phase": "engineering",
+      "owner": "backend",
+      "status": "draft",
+      "priority": "P0",
+      "dependencies": [
+        "TASK-DD-BE",
+        "TASK-DD-TEST",
+        "TASK-DD-OPS"
+      ],
+      "inputs": [
+        "docs/04-engineering/backend-plan.md",
+        "docs/04-engineering/api-design.md"
+      ],
+      "outputs": [
+        "src/backend/README.md"
+      ],
+      "acceptanceCriteria": [
+        "Core backend modules implemented per design.",
+        "Basic tests pass.",
+        "Ready for G6 code review."
+      ],
+      "constraints": [
+        "Do not skip error handling on public APIs."
+      ],
+      "wwh": {
+        "what": "Implement backend for Knowledge Base MVP.",
+        "where": "Write code under src/backend/ and document in src/backend/README.md.",
+        "how": "Use engineering-execution skill and backend-plan."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-ENG-FE",
+      "title": "Implement frontend",
+      "phase": "engineering",
+      "owner": "frontend",
+      "status": "draft",
+      "priority": "P0",
+      "dependencies": [
+        "TASK-DD-FE",
+        "TASK-DD-TEST"
+      ],
+      "inputs": [
+        "docs/04-engineering/frontend-plan.md",
+        "docs/02-product/prototype-spec.md"
+      ],
+      "outputs": [
+        "src/frontend/README.md"
+      ],
+      "acceptanceCriteria": [
+        "Core UI flows implemented per prototype.",
+        "Integrates with backend API.",
+        "Ready for G6 code review."
+      ],
+      "constraints": [
+        "Match prototype scope."
+      ],
+      "wwh": {
+        "what": "Implement frontend for Knowledge Base MVP.",
+        "where": "Write code under src/frontend/ and document in src/frontend/README.md.",
+        "how": "Use engineering-execution skill and frontend-plan."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-TEST-001",
+      "title": "Execute tests and self-challenge review",
+      "phase": "testing",
+      "owner": "testing",
+      "status": "draft",
+      "priority": "P0",
+      "dependencies": [
+        "TASK-ENG-BE",
+        "TASK-ENG-FE"
+      ],
+      "inputs": [
+        "docs/04-engineering/test-plan.md"
+      ],
+      "outputs": [
+        "docs/04-engineering/test-report.md",
+        "docs/04-engineering/bug-report.md"
+      ],
+      "acceptanceCriteria": [
+        "Test plan executed with pass/fail summary.",
+        "Self-challenge edge cases documented.",
+        "Ready for G7 test release gate."
+      ],
+      "constraints": [
+        "File S0/S1 bugs as blockers."
+      ],
+      "wwh": {
+        "what": "Run tests and produce test report for Knowledge Base MVP.",
+        "where": "Write to docs/04-engineering/test-report.md and bug-report.md.",
+        "how": "Use test-self-challenge skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-REL-001",
+      "title": "Build release artifacts (Docker/compose)",
+      "phase": "release",
+      "owner": "devops",
+      "status": "draft",
+      "priority": "P0",
+      "dependencies": [
+        "TASK-TEST-001"
+      ],
+      "inputs": [
+        "docs/04-engineering/release-plan.md",
+        "docs/04-engineering/devops-plan.md"
+      ],
+      "outputs": [
+        "docker-compose.yml",
+        "docs/04-engineering/release-note.md"
+      ],
+      "acceptanceCriteria": [
+        "docker-compose.yml runs the application stack.",
+        "Release note documents version and changes.",
+        "Ready for G8 release review."
+      ],
+      "constraints": [
+        "Reproducible local deployment."
+      ],
+      "wwh": {
+        "what": "Package release for Knowledge Base MVP.",
+        "where": "Write docker-compose.yml and docs/04-engineering/release-note.md.",
+        "how": "Use release-packaging skill."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    },
+    {
+      "id": "TASK-DEL-001",
+      "title": "Package delivery materials",
+      "phase": "delivery",
+      "owner": "delivery",
+      "status": "draft",
+      "priority": "P0",
+      "dependencies": [
+        "TASK-REL-001"
+      ],
+      "inputs": [
+        "docs/02-product/requirements-analysis.md",
+        "docs/02-product/prd.md",
+        "docs/03-architecture/architecture-design.md",
+        "docs/04-engineering/test-report.md",
+        "docs/04-engineering/release-note.md"
+      ],
+      "outputs": [
+        "docs/05-delivery/delivery-checklist-filled.md",
+        "docs/05-delivery/docx-export-outline-filled.md",
+        "docs/05-delivery/pdf-export-outline-filled.md",
+        "docs/05-delivery/excel-export-outline-filled.md"
+      ],
+      "acceptanceCriteria": [
+        "Delivery checklist complete with artifact links.",
+        "Export outlines filled for docx/pdf/excel.",
+        "Ready for G8 delivery review."
+      ],
+      "constraints": [
+        "Only include approved upstream artifacts."
+      ],
+      "wwh": {
+        "what": "Prepare final delivery package for Knowledge Base MVP.",
+        "where": "Write filled delivery docs under docs/05-delivery/.",
+        "how": "Use delivery-packaging skill and docs/05-delivery/ templates."
+      },
+      "retryLimit": 2,
+      "retryCount": 0,
+      "createdAt": "2026-07-01T05:52:08.659Z",
+      "updatedAt": "2026-07-01T05:52:08.659Z"
+    }
+  ],
+  "artifacts": [
+    {
+      "id": "ART-TASK-REQ-001-22dd0017",
+      "path": "docs/02-product/requirements-analysis.md",
+      "phase": "requirements",
+      "owner": "requirements-analyst",
+      "status": "approved",
+      "sourceTaskId": "TASK-REQ-001",
+      "updatedAt": "2026-07-01T05:52:09.599Z"
+    }
+  ],
+  "runs": [
+    {
+      "id": "run-c343a0ec-482e-468f-8623-776e47181bf8",
+      "taskId": "TASK-REQ-001",
+      "owner": "requirements-analyst",
+      "mode": "dry-run",
+      "status": "planned",
+      "startedAt": "2026-07-01T05:52:09.596Z",
+      "finishedAt": "2026-07-01T05:52:09.596Z"
+    },
+    {
+      "id": "run-c0d918bd-297c-4246-a6bc-c7bab2d0aec5",
+      "taskId": "TASK-PRD-001",
+      "owner": "product-planner",
+      "mode": "dry-run",
+      "status": "planned",
+      "startedAt": "2026-07-01T05:52:09.600Z",
+      "finishedAt": "2026-07-01T05:52:09.600Z"
+    },
+    {
+      "id": "run-431ae8c8-ae19-4071-8e41-5007184ac899",
+      "taskId": "TASK-ROADMAP-001",
+      "owner": "product-planner",
+      "mode": "dry-run",
+      "status": "planned",
+      "startedAt": "2026-07-01T05:52:09.600Z",
+      "finishedAt": "2026-07-01T05:52:09.600Z"
+    },
+    {
+      "id": "run-7cd5c9d1-c4c0-4ae3-9a7f-bcc95fca9391",
+      "taskId": "TASK-PROTO-001",
+      "owner": "prototype-designer",
+      "mode": "dry-run",
+      "status": "planned",
+      "startedAt": "2026-07-01T05:52:09.600Z",
+      "finishedAt": "2026-07-01T05:52:09.600Z"
+    }
+  ],
+  "risks": [],
+  "decisions": [
+    {
+      "id": "DEC-G1-1782885129599",
+      "phase": "requirements",
+      "title": "G1 Requirements Review",
+      "decision": "approved",
+      "rationale": "All 1 phase outputs present with content. Structural auto-gate passed.",
+      "owner": "project-manager",
+      "createdAt": "2026-07-01T05:52:09.599Z"
+    },
+    {
+      "id": "DEC-G2-1782885129601",
+      "phase": "product_design",
+      "title": "G2 Product Review",
+      "decision": "rejected",
+      "rationale": "Missing or empty outputs: docs/02-product/prd.md, docs/02-product/roadmap.md, docs/02-product/prototype-spec.md",
+      "owner": "project-manager",
+      "createdAt": "2026-07-01T05:52:09.601Z"
+    }
+  ],
+  "pipeline": {
+    "status": "blocked",
+    "brief": "# Example project brief for rd:intake\n\nBuild a team knowledge base web application with:\n\n- Markdown editing and full-text search\n- Workspace and page hierarchy\n- Role-based access (admin, editor, viewer)\n- REST API backend and React frontend\n- Docker Compose deployment for local demo\n\nConstraints:\n- MVP in 3 months, team of 2 developers\n- TypeScript stack preferred\n- PostgreSQL for persistence\n\nNon-goals for MVP:\n- Mobile native apps\n- Real-time collaborative editing",
+    "startedAt": "2026-07-01T05:52:09.595Z",
+    "iterationCount": 3,
+    "lastIterationAt": "2026-07-01T05:52:09.601Z",
+    "blockedReason": "Gate G2 rejected. See docs/02-product/g2-review-record.md."
+  }
+}
