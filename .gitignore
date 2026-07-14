@@ -2,6 +2,9 @@ node_modules/
 dist/
 .managed-rd/logs/
 .managed-rd/runs/
+# Local multi-project index — may list private project names
+.managed-rd/projects-registry.json
+.managed-rd/active-project
 
 # Secrets — never commit
 .env
