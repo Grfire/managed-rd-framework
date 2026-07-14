@@ -20,6 +20,16 @@ const hasInputs = hasAny(text, ["inputs", "输入", "上游输入"]);
 const hasOutputs = hasAny(text, ["outputs", "输出", "产物"]);
 const hasAcceptance = hasAny(text, ["acceptance", "验收", "review gate", "评审"]);
 const hasModelTier = hasAny(text, ["model_tier", "model tier", "modelTier"]);
+const hasModelId = hasAny(text, [
+  "model_id",
+  "model id",
+  "modelId",
+  "claude-opus-4-8-thinking-high",
+  "gpt-5.6-sol-medium",
+  "gemini-3.1-pro",
+  "cursor-grok-4.5-high-fast",
+  "composer-2.5-fast"
+]);
 const hasReactArtifact = hasAny(text, ["react_artifact", "react artifact", "reactArtifact", "react_evidence"]);
 const needsEvidence = hasAny(text, ["engineering", "testing", "test-self-challenge", "TASK-ENG", "TASK-TEST", "G7", "verification"]);
 
@@ -28,6 +38,7 @@ appendJsonl(".managed-rd/logs/subagent-start.jsonl", {
   parseError,
   hasManagedRdSignal: managedSignal || hasWwh,
   hasModelTier,
+  hasModelId,
   hasReactArtifact,
   needsEvidence
 });
@@ -51,6 +62,15 @@ if (managedSignal && needsEvidence && (!hasModelTier || !hasReactArtifact)) {
     permission: "ask",
     user_message: "工程/测试类托管研发任务建议包含 model_tier 与 react_artifact（ReAct 证据路径）。是否仍要启动？",
     agent_message: "Per production-sop-chain.md and react-evidence-protocol.md, engineering/testing dispatches should include model_tier and react_artifact."
+  });
+  process.exit(0);
+}
+
+if (managedSignal && hasModelTier && !hasModelId) {
+  respond({
+    permission: "ask",
+    user_message: "托管研发任务含 model_tier 但未见 model_id / Task model slug。会话分派应把 S/M/L 映射后传入 Task 的 model。是否仍要启动？",
+    agent_message: "Per model-tier-policy.md session mode, PM must map model_tier to sessionTaskModels slug and pass it as Task model (also echo model_id in the prompt)."
   });
   process.exit(0);
 }

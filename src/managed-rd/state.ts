@@ -8,9 +8,19 @@ import { withStateLock } from "./state-lock.js";
 export const defaultConfig: OrchestratorConfig = {
   model: "composer-2.5",
   modelTiers: {
-    S: "claude-sonnet-5-thinking-high",
+    S: "claude-opus-4-8-thinking-high",
     M: "composer-2.5",
     L: "composer-2.5-fast"
+  },
+  sessionTaskModels: {
+    S: "claude-opus-4-8-thinking-high",
+    M: "gemini-3.1-pro",
+    L: "composer-2.5-fast"
+  },
+  sessionTaskAlternates: {
+    S: ["gpt-5.6-sol-medium"],
+    M: ["cursor-grok-4.5-high-fast"],
+    L: []
   },
   defaultTierByOwner: {
     "project-manager": "S",

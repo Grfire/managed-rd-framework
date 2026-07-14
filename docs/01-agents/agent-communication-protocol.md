@@ -11,6 +11,7 @@
   "to": "product.requirements-analyst",
   "phase": "requirements",
   "model_tier": "L",
+  "model_id": "composer-2.5-fast",
   "wwh": {
     "what": "整理用户原始需求",
     "where": "docs/02-product/requirements-analysis.md",
@@ -33,7 +34,8 @@
 }
 ```
 
-推荐字段：`model_tier`（S/M/L）、`react_artifact`、`verification_commands`。链条定义见 `docs/06-cursor-mvp/production-sop-chain.md`。
+推荐字段：`model_tier`（S/M/L）、`model_id`（会话 Task 的具体 model slug）、`react_artifact`、`verification_commands`。  
+会话分派时必须把 `model_id` 传给 Cursor Task 的 `model` 参数（见 `docs/06-cursor-mvp/model-tier-policy.md`）。链条定义见 `docs/06-cursor-mvp/production-sop-chain.md`。
 
 ## 任务响应（v2 — task-response-v2）
 
