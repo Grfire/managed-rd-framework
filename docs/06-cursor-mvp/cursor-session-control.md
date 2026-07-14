@@ -50,8 +50,8 @@
    - 更新框架根 `.managed-rd/projects-registry.json` 与 `active-project`
 3. **分派任务**：按 WWH 使用 `agent-dispatch-protocol`，指定目标 skill（如 `requirements-analysis`）
 4. **执行方式**（按优先级）：
-   - **同会话**：PM 说明「现在作为需求分析师…」并调用对应 skill 直接写产物
-   - **子 Agent**：复杂任务用 Cursor 子 Agent / Task，prompt 含完整 WWH 与产物路径
+   - **子 Agent + 换模（默认）**：用 Cursor **Task**，按 `model-tier-policy` 将 S/M/L 映射为 `sessionTaskModels` slug，并传入 Task 的 `model` 参数；prompt 同时含 `model_tier` 与 `model_id`
+   - **同会话**：仅用于同模型下的微调/补写；**不得**用同会话切换 skill 代替分级换模
    - **后台 CLI**（可选）：仅当用户未禁止且需批量 SDK 分派时，PM 自行 `npm run rd:pipeline --execute`，不向用户推送命令
 5. **评审门禁**：产物完成后 PM 执行 G1–G8，写入 `g*-review-record.md`，更新 `state.json`
 6. **阶段推进**：门禁通过后更新 `project.phase`、任务状态、artifacts、decisions、risks

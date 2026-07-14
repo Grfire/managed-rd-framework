@@ -2,6 +2,9 @@ node_modules/
 dist/
 .managed-rd/logs/
 .managed-rd/runs/
+.managed-rd/dashboard/
+.managed-rd/intake/
+.managed-rd/state.json
 # Local multi-project index — may list private project names
 .managed-rd/projects-registry.json
 .managed-rd/active-project
@@ -36,8 +39,9 @@ projects/*
 !projects/README.md
 !projects/.gitkeep
 
-# Local-only samples
+# Local-only / scratch
 diagrams/
+claude_ai/
 
 # Project runtime artifacts (if projects/ tracked locally)
 projects/**/node_modules/

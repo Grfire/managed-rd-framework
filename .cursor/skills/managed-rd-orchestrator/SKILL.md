@@ -31,7 +31,9 @@ description: Orchestrates managed R&D projects with a project-manager agent via 
 2. Establish or refresh WWH from `docs/00-governance/WWH.md`.
 3. Identify lifecycle phase from `docs/00-governance/lifecycle.md`.
 4. Dispatch the next task using `agent-dispatch-protocol` and the target role skill.
-   - Include `model_tier` per `docs/06-cursor-mvp/model-tier-policy.md`.
+   - Resolve `model_tier` (S/M/L) per `docs/06-cursor-mvp/model-tier-policy.md`.
+   - Map tier → Task slug via `sessionTaskModels` / defaults (S→`claude-opus-4-8-thinking-high` alt `gpt-5.6-sol-medium`, M→`gemini-3.1-pro` alt `cursor-grok-4.5-high-fast`, L→`composer-2.5-fast`).
+   - Launch with Cursor **Task** and set `model` to the primary slug (or alternate if primary unavailable). Prompt-only `model_tier` does **not** change models.
    - Include `react_artifact` per `docs/06-cursor-mvp/production-sop-chain.md` when the node requires evidence.
 5. Execute or supervise until artifacts and ReAct evidence land at declared paths.
 6. Run the relevant review gate from `docs/00-governance/review-gates.md`; use `docs/templates/engineering/gate-evidence-matrix-template.md`; write `g*-review-record.md`.
@@ -114,21 +116,28 @@ Use `agent-dispatch-protocol` for every dispatch. Include task_id, inputs, outpu
 
 ## Dispatch in Session (Examples)
 
-**Same conversation, role switch:**
+**Required path — Cursor Task with explicit model (tiered):**
+
+1. Look up owner default tier (e.g. requirements-analyst → L).
+2. Resolve slug: L → `composer-2.5-fast` (from `sessionTaskModels` / policy defaults).
+3. Call Task with `model: "composer-2.5-fast"` and full WWH prompt including:
 
 ```text
-Now act as requirements-analyst using requirements-analysis skill.
+model_tier: L
+model_id: composer-2.5-fast
 Task: TASK-REQ-001
-Model tier: L
+Skill: requirements-analysis
 Input: projects/<slug>/docs/02-product/raw-requirements.md
 Output: projects/<slug>/docs/02-product/requirements-analysis.md
 React artifact: docs/02-product/req-coverage-matrix.md
 Return task-response-v2 with react_evidence when done.
 ```
 
-**Subagent (complex or parallel work):**
+**Same conversation role switch (no model change):**
 
-Send full WWH task request per `docs/01-agents/agent-communication-protocol.md`.
+Only for micro follow-ups on the **same** model after a Task returns. Do **not** use same-conversation switch to simulate S/M/L tiers.
+
+**Gates:** G1–G8 use tier S → Task `model: "claude-opus-4-8-thinking-high"` (alternate `gpt-5.6-sol-medium` if needed).
 
 ## Review Gates in Session
 
@@ -166,7 +175,7 @@ When the user asks to add, install, register, or rescan skills:
 ### Review Gates
 
 ### Next Delegations
-(session skill/subagent — not CLI commands)
+(session Task with model=slug — not CLI commands; include model_tier + model_id)
 ```
 
 ## Complementary Skills

@@ -36,6 +36,7 @@ Brief
 | `owner` | 主责角色 |
 | `skill` | 必用项目 skill |
 | `model_tier` | S / M / L |
+| `model_id` | 会话 Task 的具体 slug（由 `sessionTaskModels` 解析；SDK 用 `modelTiers`） |
 | `inputs` | 上游 approved 产物 |
 | `outputs` | 本节点产物路径 |
 | `react_artifact` | 证据文件（可选/必填见表） |
@@ -172,7 +173,8 @@ G2_Mx (产品增量, M)
 
 1. 读 `state.json` → 下一个 `ready` 任务
 2. 查本表 → 确定 owner、skill、model_tier、react_artifact
-3. `agent-dispatch-protocol` 分派（含 model_tier + react_artifact）
+3. 将会话 `model_tier` 映射为 `sessionTaskModels` slug → 作为 Cursor Task 的 `model`（并在请求中写 `model_id`）
+4. `agent-dispatch-protocol` 分派（含 model_tier + model_id + react_artifact）
 4. 子 Agent 完成 → 检查 outputs + react_artifact
 5. 任务 `ready_for_review` → 跑 gate（S 模型 + 证据矩阵模板）
 6. 门禁通过 → `done`，推进 phase，解锁下游

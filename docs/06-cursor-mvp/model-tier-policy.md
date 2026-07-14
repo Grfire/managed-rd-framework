@@ -44,9 +44,19 @@
 {
   "model": "composer-2.5",
   "modelTiers": {
-    "S": "claude-sonnet-5-thinking-high",
+    "S": "claude-opus-4-8-thinking-high",
     "M": "composer-2.5",
     "L": "composer-2.5-fast"
+  },
+  "sessionTaskModels": {
+    "S": "claude-opus-4-8-thinking-high",
+    "M": "gemini-3.1-pro",
+    "L": "composer-2.5-fast"
+  },
+  "sessionTaskAlternates": {
+    "S": ["gpt-5.6-sol-medium"],
+    "M": ["cursor-grok-4.5-high-fast"],
+    "L": []
   },
   "defaultTierByOwner": {
     "project-manager": "S",
@@ -74,7 +84,8 @@
 }
 ```
 
-`model` 为回退：未配置 `modelTiers` 时所有任务使用该模型。
+`model` 为 SDK 回退：未配置 `modelTiers` 时所有 SDK 任务使用该模型。  
+`sessionTaskModels` 为会话 Task 换模映射（与 SDK slug 可不同）。
 
 ## SDK 行为
 
@@ -83,16 +94,71 @@
 - `dispatchPromptWithSdk` / `dispatchTaskWithSdk` 使用解析后的 model
 - Run 日志记录 `modelTier` 与 `modelId`
 
-## 会话模式
+## 会话模式（Cursor Task — 强制换模）
 
-项目经理在分派子 Agent 时，prompt 中应写明：
+会话主控路径下，**仅在 prompt 写 `model_tier` 不会换模型**。PM 必须：
+
+1. 按角色/任务解析 tier（`defaultTierByOwner` 或任务级覆盖）
+2. 用 `sessionTaskModels`（主选）+ `sessionTaskAlternates`（备选）把 **S/M/L → Cursor Task 允许的 model slug**
+3. 调用 Cursor **Task** 工具时传入 `model: "<slug>"`（默认用主选；主选不可用时用备选）
+4. 在 Task prompt 中同时写明 `model_tier` 与 `model_id`（审计用）
+
+### 默认 sessionTaskModels
+
+须为 Cursor Task 当前允许的 slug（不在允许列表中的 slug 不得传入）。
+
+| Tier | Primary | Alternate | 说明 |
+|---|---|---|---|
+| **S** | `claude-opus-4-8-thinking-high` | `gpt-5.6-sol-medium` | 门禁、架构、测试质疑（ops4.8 / gpt5.6） |
+| **M** | `gemini-3.1-pro` | `cursor-grok-4.5-high-fast` | PRD、详设、常规研发/Release |
+| **L** | `composer-2.5-fast` | — | 需求初稿、交付整理（composer2.5） |
+
+配置字段（与 SDK `modelTiers` 分开）：
+
+```json
+{
+  "sessionTaskModels": {
+    "S": "claude-opus-4-8-thinking-high",
+    "M": "gemini-3.1-pro",
+    "L": "composer-2.5-fast"
+  },
+  "sessionTaskAlternates": {
+    "S": ["gpt-5.6-sol-medium"],
+    "M": ["cursor-grok-4.5-high-fast"],
+    "L": []
+  }
+}
+```
+
+> 备注：用户口语 `gpt4.6` 对应 Task 允许列表中的 `gpt-5.6-sol-medium`；`composer2.5` 对应 `composer-2.5-fast`。
+### 会话分派硬约束
+
+| 规则 | 要求 |
+|---|---|
+| 角色任务 | 分派给其他 owner 的生命周期任务 **必须** 用 Task + `model` |
+| 同会话切换 skill | **禁止**作为分级换模手段；仅可用于同模型下的微调/补写 |
+| 门禁 G1–G8 | tier=S；用 Task 做门禁评审时 `model` 必须为 S 映射 slug |
+| slug 校验 | 若用户点名的模型不在 Task 允许列表，不得擅自替换；告知不可用并列出可用 slug |
+| 审计 | Task prompt 含 `model_tier` + `model_id`；完成后在 PM 报告中记录实际使用的 slug |
+
+### Task 调用示例
 
 ```text
-model_tier: S
-react_artifact: docs/04-engineering/m24-verification-evidence.json
+Task(
+  description: "REQ analysis",
+  model: "composer-2.5-fast",   // L ← requirements-analyst
+  prompt: """
+  ...
+  model_tier: L
+  model_id: composer-2.5-fast
+  react_artifact: docs/02-product/req-coverage-matrix.md
+  ...
+  """
+)
 ```
 
 ## 维护
 
-- 变更模型 slug 时先更新本文件与项目 `orchestrator.config.json`
+- 变更模型 slug 时先更新本文件与项目 `orchestrator.config.json`（同时检查 `modelTiers` 与 `sessionTaskModels`）
+- Task 允许列表变更时，同步校正 `sessionTaskModels`，避免分派失败
 - 新增角色时同步 `defaultTierByOwner` 与 `skill-registry.md`

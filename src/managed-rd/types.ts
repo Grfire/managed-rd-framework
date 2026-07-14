@@ -184,7 +184,12 @@ export interface GateReviewResult {
 
 export interface OrchestratorConfig {
   model: string;
+  /** SDK / CLI execute path model ids by tier */
   modelTiers?: Partial<Record<ModelTier, string>>;
+  /** Cursor session Task tool model slugs by tier (must be Task-allowlisted) */
+  sessionTaskModels?: Partial<Record<ModelTier, string>>;
+  /** Optional alternate Task slugs per tier when primary cannot be used */
+  sessionTaskAlternates?: Partial<Record<ModelTier, string[]>>;
   defaultTierByOwner?: Partial<Record<string, ModelTier>>;
   gateModelTier?: Partial<Record<string, ModelTier>>;
   requireReactEvidence?: boolean;

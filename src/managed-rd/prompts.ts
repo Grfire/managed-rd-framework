@@ -1,5 +1,7 @@
 import { buildContextBundle, formatContextForPrompt } from "./context-bundle.js";
-import type { ManagedState, ManagedTask, PhaseGateDefinition } from "./types.js";
+import { resolveSessionTaskModelId, resolveTaskModelTier } from "./model-tier.js";
+import { defaultConfig } from "./state.js";
+import type { ManagedState, ManagedTask, OrchestratorConfig, PhaseGateDefinition } from "./types.js";
 
 const roleSkillHints: Record<string, string[]> = {
   "project-manager": ["managed-rd-orchestrator", "wwh-governance", "agent-dispatch-protocol", "change-impact-rework"],
@@ -26,9 +28,14 @@ export function skillsForOwner(owner: string): string[] {
   return ["wwh-governance", "agent-dispatch-protocol"];
 }
 
-export function buildTaskPrompt(task: ManagedTask, state?: ManagedState): string {
+export function buildTaskPrompt(
+  task: ManagedTask,
+  state?: ManagedState,
+  config: OrchestratorConfig = defaultConfig
+): string {
   const skills = skillsForOwner(task.owner);
-  const tier = task.modelTier ?? "(see model-tier-policy default for owner)";
+  const tier = resolveTaskModelTier(task, config);
+  const sessionModelId = resolveSessionTaskModelId(config, tier);
 
   const lines = [
     "You are a managed R&D subagent. Execute only the assigned task scope.",
@@ -43,6 +50,8 @@ export function buildTaskPrompt(task: ManagedTask, state?: ManagedState): string
     `- owner: ${task.owner}`,
     `- priority: ${task.priority}`,
     `- model_tier: ${tier}`,
+    `- model_id: ${sessionModelId}`,
+    `- session_note: Cursor Task must set model=${sessionModelId}`,
     "",
     "## WWH",
     `- What: ${task.wwh.what}`,
